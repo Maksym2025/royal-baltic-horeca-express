@@ -41,7 +41,7 @@ export default async function Layout({
           <AppHeader />
           {children}
           <MarketFooter />
-          {process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0" && <SupportChat />}
+          {process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0" && <SupportChat consultEnabled={process.env.HORECA_CONSULT_ENABLED === "1"}/>}
         </I18nProvider>
       </body>
     </html>

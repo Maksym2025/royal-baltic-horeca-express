@@ -9,6 +9,7 @@ import {
   answerFor, classifySupportQuestion, quickTopics, supportCopy, supportLinks, type SupportTopic,
 } from "@/lib/support/faq";
 import styles from "./support-chat.module.css";
+import { asksForManager, SupportLive, type SupportLiveControl } from "./support-live";
 
 type Turn = {
   question: string;
@@ -19,7 +20,7 @@ type Turn = {
 const maxQuestion = 360;
 const maxTurns = 12;
 
-export function SupportChat() {
+export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
   const { locale } = useI18n();
   const pathname = usePathname();
   const copy = supportCopy[locale];
@@ -29,6 +30,7 @@ export function SupportChat() {
   const heading = useRef<HTMLHeadingElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const liveControl = useRef<SupportLiveControl>(null);
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
 
@@ -51,6 +53,7 @@ export function SupportChat() {
   function submit(text: string, selectedTopic?: SupportTopic) {
     const value = text.trim().slice(0, maxQuestion);
     if (!value) return;
+    if (consultEnabled && !selectedTopic && asksForManager(value)) { liveControl.current?.start();setQuestion("");return; }
     const topic = selectedTopic ?? classifySupportQuestion(value);
     setTurns((old) => [...old, { question: value, answer: answerFor(locale, topic), locale }].slice(-maxTurns));
     setQuestion("");
@@ -104,6 +107,7 @@ export function SupportChat() {
             onChange={(event) => setQuestion(event.target.value)} />
           <button type="submit" disabled={!question.trim()}>{copy.send}</button>
         </form>
+        {consultEnabled && <SupportLive ref={liveControl} open={open}/>}
         <p id={id + "-private"} className={styles.note}>{copy.privateNote}</p>
       </dialog>
     </div>
