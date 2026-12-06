@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Royal Baltic HoReCa Express",
-  "short_name": "Royal Baltic",
+  "name": "HoReCa Express",
+  "short_name": "HoReCa Express",
   "description": "Poissons et fruits de mer pour les professionnels",
   "start_url": "/",
   "scope": "/",

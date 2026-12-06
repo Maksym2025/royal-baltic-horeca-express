@@ -1,5 +1,7 @@
 # Royal Baltic HoReCa Express
 
+> Historical prototype notes below. For the present Vercel release, check the current source, environment documentation and release record. Prototype payment, stock and hosting descriptions are not statements about the live storefront.
+
 ## Delivered prototype
 
 React 19 + Next.js App Router APIs via Vinext, Tailwind CSS 4, Lucide and accessible Shadcn/Radix controls. Sites deploys the app as a Cloudflare Worker. UI language: German. Responsive catalog, SKU/text search, category and stock filters, product detail dialogs, restaurant demo selection, per-package quantity controls, cart, delivery day/time selection, payment terms, confirmation, order history and additive repeat-order flow are implemented.

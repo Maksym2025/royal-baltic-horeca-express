@@ -1,0 +1,44 @@
+.main {
+  max-width: 62rem;
+  padding-top: clamp(2rem, 5vw, 4rem);
+  overflow-wrap: anywhere;
+}
+.header { margin-bottom: 1.5rem; }
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  margin-top: 1.25rem;
+  font-size: .9rem;
+  line-height: 1.55;
+}
+.nav a, .section a {
+  color: #0f625c;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.nav a[aria-current="page"] { font-weight: 700; }
+.nav a:focus-visible, .section a:focus-visible {
+  outline: 2px solid #0f625c;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.paper { margin: 0; }
+.section {
+  margin-bottom: .85rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  color: #233848;
+  line-height: 1.65;
+}
+.section h2 { color: #12394a; }
+.section h2 + * { margin-top: .55rem; }
+.section p + p { margin-top: .65rem; }
+.section address { font-style: normal; }
+.section address + p { margin-top: .7rem; }
+.section ul { margin-top: .7rem; padding-inline-start: 1.3rem; list-style: disc; }
+.section button { margin-top: 1rem; }
+.storage { margin-top: .7rem; }
+.storage div { padding: .8rem 0; }
+.storage div + div { border-top: 1px solid #dbe2e9; }
+.storage dd { margin: .2rem 0 0; }
+.storage code { color: #12394a; font-size: .88em; }

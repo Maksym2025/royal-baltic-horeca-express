@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useSyncExternalStore } from "react";
 import { kilograms } from "@/lib/cart-math";
 import Link from "next/link";
 import Image from "next/image";
@@ -24,6 +24,13 @@ import {
 } from "@/lib/product-storage";
 import { useI18n } from "./i18n-provider";
 import { shopCopy } from "./shop-copy";
+const subscribeToSearch = (onChange: () => void) => {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+};
+const getBrowserSearch = () => window.location.search;
+const getServerSearch = () => "";
+
 export function Storefront({
   featured = false,
   basket = false,
@@ -45,9 +52,12 @@ export function Storefront({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [storage, setStorage] = useState<StorageCondition | "">("");
-  const [category, setCategory] = useState("");
-  const [query, setQuery] = useState("");
-  useEffect(()=>{const params=new URLSearchParams(window.location.search);setQuery(params.get("q")||"");setCategory(params.get("category")||"");},[]);
+  const search = useSyncExternalStore(subscribeToSearch, getBrowserSearch, getServerSearch);
+  const searchParams = new URLSearchParams(search);
+  const [manualCategory, setCategory] = useState<string>();
+  const [manualQuery, setQuery] = useState<string>();
+  const category = manualCategory ?? searchParams.get("category") ?? "";
+  const query = manualQuery ?? searchParams.get("q") ?? "";
   const [view, setView] = useState<"grid" | "quick">("grid");
   const viewLabels = locale === "ru" ? ["Плитка", "Быстрый заказ"] : locale === "fr" ? ["Grille", "Commande rapide"] : locale === "de" ? ["Kacheln", "Schnellbestellung"] : ["Grid", "Quick order"];
   const [sort, setSort] = useState("name");
