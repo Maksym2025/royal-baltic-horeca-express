@@ -1,0 +1,163 @@
+.root {
+  --chat-inset: 20px;
+  --chat-gap: 12px;
+  --chat-launcher-size: 56px;
+  --chat-bottom: max(var(--chat-inset), calc(12px + env(safe-area-inset-bottom)));
+  --chat-inline: max(var(--chat-inset), calc(12px + env(safe-area-inset-right)));
+  --chat-navy: var(--market-navy, #12394a);
+  --chat-teal: var(--market-teal, #0c716d);
+  --chat-line: #dce5df;
+}
+
+:global([dir="rtl"]) .root {
+  --chat-inline: max(var(--chat-inset), calc(12px + env(safe-area-inset-left)));
+}
+
+.launcher {
+  position: fixed;
+  inset-block-end: var(--chat-bottom);
+  inset-inline-end: var(--chat-inline);
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  inline-size: var(--chat-launcher-size);
+  block-size: var(--chat-launcher-size);
+  background: var(--chat-teal);
+  color: #fff;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 8px 26px #12394a35;
+}
+
+.dialog {
+  position: fixed;
+  inset: auto;
+  inset-inline-end: var(--chat-inline);
+  inset-block-end: var(--chat-bottom);
+  inline-size: min(390px, calc(100vw - 2 * var(--chat-inline)));
+  max-inline-size: none;
+  block-size: min(544px, calc(100dvh - var(--chat-bottom) - max(12px, env(safe-area-inset-top))));
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--chat-line);
+  border-radius: 16px;
+  color: var(--chat-navy);
+  background: #fff;
+  box-shadow: 0 20px 55px #12394a40;
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop { background: #12394a26; }
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--chat-gap);
+  padding: 12px 14px 12px 18px;
+  background: var(--chat-navy);
+  color: #fff;
+}
+.heading h2 { font-size: 17px; margin: 0; line-height: 1.3; }
+.heading p { font-size: 12px; color: #d4e4e6; margin: 2px 0 0; }
+.heading h2:focus { outline: none; }
+.close {
+  inline-size: 44px;
+  block-size: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #ffffff19;
+  color: #fff;
+}
+.log {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 14px;
+}
+.turn { display: grid; gap: 8px; margin-block-start: 12px; }
+.reply, .question {
+  margin: 0;
+  inline-size: fit-content;
+  max-inline-size: 96%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.reply { background: #eef4f1; }
+.reply p { margin: 0; }
+.reply a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: #095b58;
+  text-decoration: underline;
+  font-weight: 650;
+}
+.question {
+  justify-self: end;
+  background: var(--chat-teal);
+  color: #fff;
+}
+.quick {
+  display: flex;
+  gap: 6px;
+  padding: 0 14px 8px;
+  flex-wrap: wrap;
+}
+.quick button {
+  min-block-size: 44px;
+  padding: 6px 9px;
+  border: 1px solid #b8ccc8;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--chat-navy);
+  white-space: nowrap;
+}
+.form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px 0;
+  border-block-start: 1px solid var(--chat-line);
+}
+.form input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 8px 10px;
+  border: 1px solid #b8ccc8;
+  border-radius: 8px;
+  color: var(--chat-navy);
+  background: #fff;
+  font-size: 16px;
+}
+.form button {
+  min-block-size: 44px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  background: var(--chat-teal);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+.note { padding: 5px 14px 10px; font-size: 11px; color: #4a6369; margin: 0; }
+.dialog :focus-visible { outline: 2px solid #0c716d; outline-offset: 2px; }
+.header .close:focus-visible { outline-color: #9ce4d9; }
+.quick button:hover { background: #edf2ed; }
+
+@media (max-width: 600px) {
+  .root { --chat-inset: 12px; --chat-launcher-size: 52px; }
+  .dialog { block-size: min(565px, calc(100dvh - var(--chat-bottom) - max(12px, env(safe-area-inset-top)))); }
+}
+
+/* The catalog can pin its cart summary near the bottom of the viewport. */
+:global(body:has(.rb-shop-basket)) .launcher { inset-block-end: calc(var(--chat-bottom) + 115px); }

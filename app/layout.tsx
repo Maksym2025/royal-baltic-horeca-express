@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { I18nProvider } from "@/components/i18n-provider";
 import { MarketFooter } from "@/components/market-footer";
+import { SupportChat } from "@/components/support-chat";
 import { AppHeader } from "@/components/app-header";
 import { isLocale } from "@/lib/i18n/dictionaries";
 import type { Metadata, Viewport } from "next";
@@ -40,6 +41,7 @@ export default async function Layout({
           <AppHeader />
           {children}
           <MarketFooter />
+          {process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0" && <SupportChat />}
         </I18nProvider>
       </body>
     </html>

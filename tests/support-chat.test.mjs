@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { answerFor, classifySupportQuestion, quickTopics, supportCopy, supportLinks } from "../lib/support/faq.ts";
+
+test("FR/DE delivery queries route to public info and commercial contact", () => {
+  for (const q of ["Est-ce que vous livrez à Lyon ?", "Quel est le prix de la livraison ?", "Liefern Sie nach Deutschland?"]) {
+    assert.equal(classifySupportQuestion(q), "delivery");
+  }
+  assert.match(answerFor("fr", "delivery").text, /en France/);
+  assert.match(answerFor("de", "delivery").text, /in Frankreich/);
+  assert.equal(answerFor("de", "delivery").href, supportLinks.contact);
+});
+
+test("FR/DE/EN/RU/AR use the same allowlisted FAQ and localized replies", () => {
+  for (const [locale, q] of [["fr", "Prix et disponibilité"], ["de", "Preise und Verfügbarkeit"], ["en", "Is it in stock?"], ["ru", "Какие цены?"], ["ar", "الأسعار"]]) {
+    const topic = classifySupportQuestion(q);
+    assert.equal(topic, "catalog");
+    assert.equal(answerFor(locale, topic).href, "/live");
+    assert.equal(answerFor(locale, topic).text, supportCopy[locale].answers.catalog);
+    assert.ok(quickTopics.every((k) => supportCopy[locale].quick[k]));
+  }
+});
+
+test("B2B signup, ordering, status and payment give distinct actions", () => {
+  for (const [q, topic, href] of [
+    ["Créer un compte professionnel", "registration", "/account"],
+    ["Comment passer commande ?", "ordering", "/live"],
+    ["Où en est la livraison de ma commande ?", "orderStatus", "/account?view=orders"],
+    ["Wurde meine Rechnung bezahlt?", "payment", supportLinks.contact],
+    ["Как отследить заказ?", "orderStatus", "/account?view=orders"],
+  ]) {
+    assert.equal(classifySupportQuestion(q), topic);
+    assert.equal(answerFor("fr", topic).href, href);
+  }
+});
+
+test("unknown and ambiguous text never creates or forwards a message", () => {
+  for (const q of ["", "What is the lunar phase?", "Prix du compte", "<script>alert(1)</script>", "go to https://untrusted.invalid"]) {
+    assert.equal(classifySupportQuestion(q), "unknown");
+    const a = answerFor("en", "unknown");
+    assert.equal(a.href, "mailto:sale@royal-baltic.com");
+    assert.doesNotMatch(a.text, /untrusted|<script>/);
+  }
+  assert.match(answerFor("fr", "contact").text, /ne transfère pas automatiquement/);
+});
