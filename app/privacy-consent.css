@@ -1,0 +1,128 @@
+.rb-cookie-settings-trigger {
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  cursor: pointer;
+}
+
+.rb-privacy-dialog,
+.rb-privacy-banner {
+  background: #0e2531;
+  color: #f7faf9;
+  border: 1px solid #52717c;
+  border-radius: .75rem;
+  padding: clamp(1.125rem, 3vw, 1.75rem);
+  box-shadow: 0 16px 48px rgb(7 22 29 / 30%);
+  line-height: 1.5;
+}
+.rb-privacy-dialog {
+  box-sizing: border-box;
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  overflow: auto;
+}
+.rb-privacy-dialog::backdrop {
+  background: rgb(7 22 29 / 68%);
+}
+.rb-privacy-dialog h2 {
+  margin: 0 0 .625rem;
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(1.45rem, 4vw, 2rem);
+  line-height: 1.15;
+}
+.rb-privacy-dialog p,
+.rb-privacy-banner p {
+  margin: .4rem 0 0;
+  color: #deebec;
+}
+.rb-privacy-purpose {
+  padding: .875rem 1rem;
+  margin-block: 1.25rem;
+  border: 1px solid #52717c;
+  border-radius: .5rem;
+}
+.rb-privacy-option {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding-block: .625rem;
+}
+.rb-privacy-option small {
+  display: block;
+  color: #deebec;
+}
+.rb-privacy-option input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-block-start: .2rem;
+  accent-color: #9de2d3;
+}
+.rb-privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .625rem;
+  margin-block-start: 1rem;
+}
+.rb-privacy-bottom {
+  justify-content: space-between;
+  align-items: center;
+}
+.rb-privacy-actions button {
+  min-height: 44px;
+  padding: .55rem 1rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #a8c4cc;
+  border-radius: .4rem;
+  font: inherit;
+  cursor: pointer;
+}
+.rb-privacy-actions button:hover {
+  background: #254751;
+}
+.rb-privacy-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #b6f1e4;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.rb-cookie-settings-trigger:focus-visible,
+.rb-privacy-dialog :focus-visible,
+.rb-privacy-banner :focus-visible {
+  outline: 2px solid #9de2d3;
+  outline-offset: 3px;
+}
+.rb-privacy-banner {
+  position: fixed;
+  inset-inline-start: max(1rem, env(safe-area-inset-left));
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  z-index: 80;
+  max-width: min(35rem, calc(100vw - 2rem));
+}
+
+.market-footer .rb-footer-text .rb-footer-legal {
+  background: #eaf3f8;
+  border: 1px solid #c1d6e5;
+  border-radius: 6px;
+  color: #102e50;
+  gap: 8px 18px;
+  padding: 10px 14px;
+}
+
+.market-footer .rb-footer-legal :is(a, button) {
+  align-items: center;
+  color: #102e50;
+  display: inline-flex;
+  min-height: 36px;
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
+
+@media (max-width: 700px) {
+  .market-footer .rb-footer-legal :is(a, button) { min-height: 44px; }
+}

@@ -1,6 +1,8 @@
-# Royal Baltic · HoReCa Express
+# HoReCa Express - Royal Baltic Trade
 
-Mobile-first German B2B seafood ordering prototype built with React, App Router, Tailwind and Lucide. Open the catalog, choose a demo restaurant and try checkout and repeat orders. No real transactions are made.
+Royal Baltic &Co OÜ’s B2B seafood platform for hospitality professionals.
+The public commercial opening of the storefront is a separate decision;
+a code deployment does not authorize public orders.
 
 Read [implementation and architecture](docs/IMPLEMENTATION.md) for setup, file structure, PostgreSQL migration instructions and production limitations.
 
@@ -10,4 +12,4 @@ pnpm dev
 pnpm build
 ```
 
-Requires Node >=22.13. Neon migrations and server API are included but not connected. The UI uses clearly labelled demo data; newly created demo orders reset on reload. PWA installation requires a supported browser and HTTPS.
+Requires Node >=22.13. Use isolated synthetic data for local and Preview verification. PWA installation requires a supported browser and HTTPS. Do not copy production credentials or modify DNS to test a deployment.

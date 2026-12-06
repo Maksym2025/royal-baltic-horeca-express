@@ -4,23 +4,33 @@ import { MarketFooter } from "@/components/market-footer";
 import { SupportChat } from "@/components/support-chat";
 import { AppHeader } from "@/components/app-header";
 import { isLocale } from "@/lib/i18n/dictionaries";
+import { siteTitle, pwaName, siteDescription, openGraphLocale } from "@/lib/site-brand";
+import { PrivacyProvider } from "@/components/privacy/privacy-provider";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./procurement.css";
 import "./design-fonts.css";
 import "./market.css";
-export const metadata: Metadata = {
-  title: "Royal Baltic · HoReCa Express",
-  description:
-    "Poissons et fruits de mer pour les professionnels. Catalogue et prix ouverts, commande par carton.",
-  manifest: "/manifest.json",
-  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Royal Baltic",
-  },
-};
+import "./privacy-consent.css";
+async function storefrontLocale() {
+  const value = (await cookies()).get("rb_locale")?.value;
+  return isLocale(value) ? value : "fr";
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await storefrontLocale();
+  const description = siteDescription[locale];
+  return {
+    title: { default: siteTitle, template: `%s | ${siteTitle}` },
+    description,
+    applicationName: pwaName,
+    manifest: "/manifest.json",
+    icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
+    appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: pwaName },
+    openGraph: { type: "website", siteName: siteTitle, title: siteTitle, description, locale: openGraphLocale[locale] },
+  };
+}
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -32,16 +42,17 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
-  const value = (await cookies()).get("rb_locale")?.value;
-  const locale = isLocale(value) ? value : "fr";
+  const locale = await storefrontLocale();
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body>
         <I18nProvider initialLocale={locale}>
-          <AppHeader />
-          {children}
-          <MarketFooter />
-          {process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0" && <SupportChat consultEnabled={process.env.HORECA_CONSULT_ENABLED === "1"}/>}
+          <PrivacyProvider>
+            <AppHeader />
+            {children}
+            <MarketFooter />
+            {process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0" && <SupportChat consultEnabled={process.env.HORECA_CONSULT_ENABLED === "1"}/>}
+          </PrivacyProvider>
         </I18nProvider>
       </body>
     </html>
