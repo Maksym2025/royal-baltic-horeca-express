@@ -222,5 +222,5 @@ export const legalCopy = {
 
 export function getLegalMetadata(kind: LegalDocumentKind, value: string | undefined): Metadata {
   const locale = isLocale(value) ? (value === "ar" ? "en" : value) : "fr";
-  return { title: legalCopy[locale].pages[kind].title + " | HoReCa Express - Royal Baltic Trade" };
+  return { title: legalCopy[locale].pages[kind].title };
 }
