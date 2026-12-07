@@ -33,8 +33,12 @@ import { useI18n } from "./i18n-provider";
 type View = "catalog" | "account" | "orders";
 export function LiveCommerce({
   initialView = "catalog",
+  googleEnabled = false,
+  authCallback = "/account",
 }: {
   initialView?: View;
+  googleEnabled?: boolean;
+  authCallback?: "/account" | "/account?view=orders" | "/checkout";
 }) {
   const { data: session, isPending } = useSession();
   const { t } = useI18n();
@@ -45,7 +49,7 @@ export function LiveCommerce({
       </main>
     );
   if (!session?.user)
-    return <AuthFlow onReady={() => window.location.reload()} />;
+    return <AuthFlow googleEnabled={googleEnabled} callbackURL={authCallback} onReady={() => window.location.reload()} />;
   return (
     <CommerceSession
       key={session.user.id}

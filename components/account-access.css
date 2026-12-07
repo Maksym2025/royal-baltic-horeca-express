@@ -1,0 +1,82 @@
+.rb-access {
+  --access-ink:#102941;
+  --access-muted:#49627a;
+  --access-blue:#125789;
+  max-width: 100%;
+  margin: 0;
+  padding: clamp(24px, 5vw, 64px) 16px;
+  min-height: 57vh;
+  background: radial-gradient(ellipse at 50% 4%,#e0edf5 0%,transparent 57%);
+  color:var(--access-ink);
+}
+.rb-access-card {
+  width:min(100%,560px);
+  margin:0 auto;
+  padding:clamp(19px,4vw,36px);
+  background:#fff;
+  border:1px solid #d5e0ea;
+  border-radius:20px;
+  box-shadow:0 12px 40px #17345012;
+}
+.rb-access-intro { margin-bottom:22px; }
+.rb-access-kicker {
+  display:inline-flex; align-items:center; gap:7px; color:#165e82;
+  font-size:.8rem; font-weight:750;
+}
+.rb-access-intro h1 {
+  margin:11px 0 7px; color:var(--access-ink); line-height:1.13;
+  font-family:inherit; font-size:clamp(28px,4vw,38px); letter-spacing:-.025em; font-weight:790;
+}
+.rb-access-intro p { margin:0; color:var(--access-muted); font-size:.92rem; line-height:1.55; }
+.rb-access-modes {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px;
+  margin-bottom:19px; padding:4px; background:#edf3f8; border:1px solid #e0e9f1; border-radius:11px;
+}
+.rb-access-modes button, .rb-access-google, .rb-access-primary {
+  appearance:none; border:1px solid transparent; border-radius:8px;
+  min-height:44px; padding:8px 10px; font-size:.9rem; font-weight:750;
+}
+.rb-access-modes button { background:none; color:var(--access-muted); }
+.rb-access-modes button[aria-pressed="true"] { background:#fff; border-color:#cddce9; color:var(--access-ink); box-shadow:0 2px 6px #183e5b10; }
+.rb-access-google {
+  width:100%; display:flex; align-items:center; justify-content:center; gap:9px;
+  background:#fff; border-color:#b9cddd; color:var(--access-ink);
+}
+.rb-access-google span { font-size:1rem; color:#1e6099; }
+.rb-access-divider { display:flex; align-items:center; gap:10px; margin:14px 0; color:var(--access-muted); font-size:.8rem; }
+.rb-access-divider:before,.rb-access-divider:after { content:""; height:1px; background:#dee8f0; flex:1; }
+.rb-access-fields,.rb-access-company-fields { display:grid; gap:14px; }
+.rb-access-company-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.rb-access-company-fields .rb-access-full { grid-column:1/-1; }
+.rb-access-form label { display:grid; gap:6px; min-width:0; color:var(--access-ink); font-size:.86rem; font-weight:700; }
+.rb-access-form small { font-size:.76rem; color:var(--access-muted); font-weight:500; }
+.rb-access-form input {
+  display:block; min-width:0; width:100%; min-height:46px; padding:8px 11px;
+  border:1px solid #b9cbdc; border-radius:9px; background:#fff; color:var(--access-ink); font-size:16px;
+}
+.rb-access-password { display:grid; gap:6px; }
+.rb-access-password-field { position:relative; }
+.rb-access-password-field input { padding-inline-end:49px; }
+.rb-access-password-field button {
+  position:absolute; inset-inline-end:3px; inset-block:3px; width:43px; padding:0;
+  display:grid; place-items:center; border:0; border-radius:8px; background:transparent; color:var(--access-muted);
+}
+.rb-access-password-field button:hover,.rb-access-google:hover { background:#edf5fb; }
+.rb-access :is(button,input,a):focus-visible { outline:2px solid #157aa9; outline-offset:2px; }
+.rb-access-primary {
+  display:flex; justify-content:center; align-items:center; gap:9px;
+  width:100%; min-height:48px; margin-top:17px; color:#fff; background:var(--access-blue);
+}
+.rb-access-primary:not(:disabled):hover { background:#103f67; }
+[dir="rtl"] .rb-access-primary svg { transform:scaleX(-1); }
+.rb-access-error { padding:10px 12px; margin:13px 0 0; background:#fff2ee; color:#8d2b1d; border:1px solid #e7b5a9; border-radius:8px; font-size:.86rem; }
+.rb-access-review {
+  display:flex; align-items:flex-start; gap:9px; margin-top:18px; padding:11px;
+  background:#edf5fa; color:#2d4d69; border:1px solid #d9e8f4; border-radius:9px;
+  font-size:.82rem; line-height:1.45;
+}
+.rb-access-review svg { flex:none; color:#176387; }
+.rb-access-review p { margin:0; }
+.rb-access-links { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; margin-top:16px; }
+.rb-access-links a { min-height:36px; display:inline-flex; align-items:center; color:#185982; font-size:.81rem; text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:520px) { .rb-access-company-fields { grid-template-columns:1fr; } }

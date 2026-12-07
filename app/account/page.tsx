@@ -6,6 +6,8 @@ export default async function Account({
 }) {
   const { view } = await searchParams;
   return (
-    <LiveCommerce initialView={view === "orders" ? "orders" : "account"} />
+    <LiveCommerce initialView={view === "orders" ? "orders" : "account"}
+      googleEnabled={Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)}
+      authCallback={view === "orders" ? "/account?view=orders" : "/account"} />
   );
 }
