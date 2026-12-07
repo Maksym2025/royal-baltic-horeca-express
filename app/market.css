@@ -107,3 +107,74 @@
   text-decoration: underline;
   text-underline-offset: .15em;
 }
+
+.rb-facet-panel { display: grid; gap: .55rem; margin-block: 1rem; }
+.rb-facet-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.rb-facet-group legend { padding: 0; margin-block-end: .3rem; color: #123b44; font-size: .84rem; font-weight: 700; }
+.rb-facet-group > div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.rb-facet-group button { min-height: 2.5rem; border: 1px solid #a9c5c3; border-radius: .4rem; background: white; color: #123b44; padding: .3rem .6rem; font-size: .85rem; }
+.rb-facet-group button span { margin-inline-start: .2rem; font-variant-numeric: tabular-nums; }
+.rb-facet-group button[aria-pressed="true"] { background: #123b44; border-color: #123b44; color: white; }
+.rb-facet-group button:disabled { color: #536e73; background: #f0f3f2; cursor: default; }
+.rb-facet-group button:focus-visible { outline: 2px solid #123b44; outline-offset: 3px; }
+.rb-facet-tools { display: flex; gap: .5rem 1rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+
+
+/* Product cards: package and per-kilo prices are the same approved net offer. */
+.rb-shop-grid:not(.rb-quick-list) .rb-shop-photo,
+.market-detail-photo {
+  aspect-ratio: 4 / 3;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.rb-shop-condition { left: auto; inset-inline-start: 10px; }
+.rb-shop-product-body { min-width: 0; gap: .55rem; }
+.rb-shop-product-body h2 { overflow-wrap: anywhere; }
+.rb-card-species { font-weight: 650; }
+.rb-card-weight { display: flex; align-items: center; gap: .35rem; font-size: .79rem; color: #42626a; }
+.rb-card-weight svg { flex: 0 0 auto; }
+.rb-shop-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rb-card-prices { display: flex; align-items: baseline; flex-wrap: wrap; gap: .55rem .85rem; }
+.rb-shop-product .rb-card-prices { margin-top: auto; padding-top: .55rem; border-top: 1px solid #e4ece9; }
+.rb-card-prices > div { display: grid; gap: .15rem; min-width: 0; }
+.rb-card-carton-price strong { font-size: 1.4rem; color: var(--market-navy); line-height: 1.15; }
+.rb-card-kilo-price strong { font-size: .96rem; color: #305762; }
+.rb-card-prices span { color: #42646d; font-size: .74rem; }
+.rb-card-price-on-request { font-size: .95rem; font-weight: 650; }
+.rb-shop-product .rb-card-availability,
+.market-detail .rb-card-availability {
+  display: inline-flex; align-items: center; gap: .32rem; align-self: flex-start;
+  width: fit-content; padding: 3px 8px; border-radius: 12px;
+  color: #03554f; background: #e5f3ed; font-size: .76rem; font-weight: 650;
+}
+.rb-shop-product .rb-card-availability.rb-stock-empty,
+.market-detail .rb-card-availability.rb-stock-empty { color: #475569; background: #edf0f3; }
+.rb-card-availability-dot { width: .42rem; height: .42rem; border-radius: 100%; background: currentColor; flex: 0 0 auto; }
+.market-detail .rb-card-prices { margin-top: 1rem; }
+.market-detail .rb-card-carton-price strong { font-size: clamp(1.7rem, 3vw, 2.2rem); }
+.market-detail .rb-card-kilo-price strong { font-size: 1.15rem; }
+.rb-detail-totals-note { color: #42646d; font-size: .875rem; }
+.rb-detail-specs { margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid #d5e0dc; }
+.rb-detail-specs h2 { font-size: 1.15rem; font-weight: 650; }
+.rb-detail-specs dl { margin: .7rem 0 1rem; row-gap: 0; }
+.rb-detail-specs dt, .rb-detail-specs dd { padding-block: .45rem; border-bottom: 1px solid #e1e9e5; }
+.rb-detail-specs dt { color: #42646d; }
+.rb-detail-specs dd { min-width: 0; overflow-wrap: anywhere; }
+.rb-detail-specs > p { line-height: 1.55; }
+.rb-quick-list .rb-shop-product-body > .rb-card-weight { grid-column: 1; grid-row: 3; }
+.rb-quick-list .rb-shop-product-body > .rb-card-availability { grid-column: 2; grid-row: 3; }
+.rb-quick-list .rb-shop-product-body > .rb-card-prices { grid-column: 2; grid-row: 1 / 3; margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 650px) {
+  .rb-quick-list .rb-shop-product-body { grid-template-columns: minmax(0, 1fr) minmax(0, 110px); }
+  .rb-quick-list .rb-shop-product-body > .rb-card-prices { grid-column: 1; grid-row: 4; }
+  .rb-quick-list .rb-shop-product-body > .rb-card-availability { grid-column: 2; grid-row: 3; }
+  .rb-shop-description { display: none; }
+  .rb-shop-grid:not(.rb-quick-list) .rb-card-has-kilo {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem;
+  }
+  .rb-shop-grid:not(.rb-quick-list) .rb-card-has-kilo .rb-card-kilo-price {
+    border-inline-start: 1px solid #e4ece9; padding-inline-start: .3rem;
+  }
+  .rb-shop-product-body .rb-card-prices strong { font-size: .94rem; overflow-wrap: anywhere; }
+}

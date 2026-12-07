@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState, useCallback, useSyncExternalStore } from "react";
-import { kilograms } from "@/lib/cart-math";
-import { catalogAvailability, catalogAvailable } from "@/lib/catalog-presentation";
+import { catalogAvailable } from "@/lib/catalog-presentation";
+import { CatalogCardAvailability, CatalogCardPrice, cartonWeightLabel } from "./catalog-card-facts";
 import Link from "next/link";
 import Image from "next/image";
 import { DeliveryCountryBanner } from "./delivery-country-banner";
+import { CatalogFilterPanel } from "./catalog-filter-panel";
+import { facetGroups, facetOptions, matchesFacets, productFacets, type FacetGroup, type FacetSelection, type FacetValue } from "@/lib/catalog-facets";
 import {
   Plus,
   Minus,
@@ -12,8 +14,6 @@ import {
   ShoppingBag,
   Package,
   Fish,
-  Snowflake,
-  Thermometer,
 } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { type LiveProduct, type LiveCategory } from "@/lib/live-api";
@@ -21,7 +21,6 @@ import { readShopCart, cartKey, type ShopCart } from "@/lib/shop-cart";
 import {
   productStorage,
   productDescription,
-  type StorageCondition,
 } from "@/lib/product-storage";
 import { useI18n } from "./i18n-provider";
 import { shopCopy } from "./shop-copy";
@@ -52,7 +51,7 @@ export function Storefront({
   const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [storage, setStorage] = useState<StorageCondition | "">("");
+  const [facets, setFacets] = useState<FacetSelection>({});
   const search = useSyncExternalStore(subscribeToSearch, getBrowserSearch, getServerSearch);
   const searchParams = new URLSearchParams(search);
   const [manualCategory, setCategory] = useState<string>();
@@ -121,16 +120,30 @@ export function Storefront({
       style: "currency",
       currency: "EUR",
     }).format(n / 100);
-  const filtered = products.filter(
+  const candidates = products.filter(
     (p) =>
       (!selection || selection.includes(p.id)) &&
       (!basket || (cart[p.id] || 0) > 0) &&
-      (!storage || productStorage(p) === storage) &&
       (!category || p.category === category) &&
       `${title(p)} ${p.id} ${p.species||""} ${p.description||""}`
         .toLocaleLowerCase(locale)
         .includes(query.trim().toLocaleLowerCase(locale)),
   );
+  const annotated = candidates.map((product) => ({ product, facets: productFacets(product, productStorage(product)) }));
+  const filtered = annotated.filter((item) => matchesFacets(item.facets, facets)).map((item) => item.product);
+  const counts: Partial<Record<FacetValue, number>> = {};
+  if (!featured && !basket) {
+    for (const group of facetGroups) {
+      const peers = annotated.filter((item) => matchesFacets(item.facets, facets, group));
+      for (const value of facetOptions[group]) counts[value] = peers.filter((item) => item.facets[group]?.includes(value)).length;
+    }
+  }
+  function toggleFacet(group: FacetGroup, value: FacetValue) {
+    setFacets((current) => {
+      const items = current[group] ?? [];
+      return { ...current, [group]: items.includes(value) ? items.filter((item) => item !== value) : [...items, value] };
+    });
+  }
   filtered.sort((a,b) => Number(catalogAvailable(b)) - Number(catalogAvailable(a)) || (sort === "price" ? a.priceNetto-b.priceNetto : title(a).localeCompare(title(b),locale)));
   const shown = featured ? filtered.slice(0, 4) : filtered;
   const lines = products.filter((p) => (cart[p.id] || 0) > 0);
@@ -150,7 +163,6 @@ export function Storefront({
               {basket ? c.continue : c.viewCart} · {count}
             </Link>
           </div>
-          {!basket && <DeliveryCountryBanner />}
           <div className="rb-store-usps">
             <span>
               <Package size={20} />
@@ -176,30 +188,10 @@ export function Storefront({
               placeholder={t("search")}
             />
           </label>
-          <div className="rb-storage-filters" aria-label={t("catalog")}>
-            {[
-              ["", t("all")],
-              ["chilled", c.chilled],
-              ["frozen", c.frozen],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={storage === id ? "active" : ""}
-                aria-pressed={storage === id}
-                onClick={() => setStorage(id as StorageCondition | "")}
-              >
-                {id === "frozen" ? (
-                  <Snowflake size={18} />
-                ) : id === "chilled" ? (
-                  <Thermometer size={18} />
-                ) : (
-                  <Fish size={18} />
-                )}{" "}
-                {label}
-              </button>
-            ))}
-          </div>
+          <CatalogFilterPanel locale={locale} selected={facets} counts={counts} resultCount={filtered.length}
+            toggle={toggleFacet} hasFilters={Boolean(query || category || facetGroups.some((group) => facets[group]?.length))}
+            clear={() => { setFacets({}); setCategory(""); setQuery(""); }} />
+          <DeliveryCountryBanner />
           <label className="market-sort">{t("catalog")} <select aria-label={t("catalog")} value={sort} onChange={e=>setSort(e.target.value)}><option value="name">A → Z</option><option value="price">€ ↑</option></select></label>
           <div className="rb-categories" aria-label={t("all")}>
             <button
@@ -267,53 +259,29 @@ export function Storefront({
         <div className={view === "quick" && !featured && !basket ? "rb-shop-grid rb-quick-list" : "rb-shop-grid"}>
           {shown.map((p) => {
             const state = productStorage(p);
+            const photo = p.imageUrl || p.images?.[0]?.url;
+            const weight = cartonWeightLabel(p.unitWeight, locale);
+            const description = productDescription(p.translations?.[locale]?.description || p.description);
             const qty = cart[p.id] || 0;
             return (
               <article className="rb-shop-product" key={p.id}>
                 <Link href={`/products/${p.id}`} className="rb-shop-photo" aria-label={title(p)}>
-                  {(p.imageUrl || ["Salmon","Seafood","Whitefish","Roe"].includes(p.category)) ? (
-                    <Image
-                      src={p.imageUrl || `/images/product-${["Salmon","Seafood","Whitefish","Roe"].indexOf(p.category)}.jpg`}
-                      alt={title(p)}
-                      width={600}
-                      height={400}
-                      unoptimized
-                    />
-                  ) : (
-                    <Fish size={48} aria-label={title(p)} />
+                  {photo ? (
+                    <Image src={photo} alt={title(p)} width={640} height={480} unoptimized />
+                  ) : <Fish size={48} aria-hidden="true" />}
+                  {state !== "unspecified" && (
+                    <span className={`rb-shop-condition rb-shop-condition--${state}`}>
+                      {state === "chilled" ? c.chilled : c.frozen}
+                    </span>
                   )}
-                  <span
-                    className={`rb-shop-condition rb-shop-condition--${state}`}
-                  >
-                    {state === "chilled"
-                      ? c.chilled
-                      : state === "frozen"
-                        ? c.frozen
-                        : c.unknown}
-                  </span>
                 </Link>
                 <div className="rb-shop-product-body">
-                  <small>{p.origin || p.species || p.id}</small>
+                  {p.species && <small className="rb-card-species">{p.species}</small>}
                   <h2><Link href={`/products/${p.id}`}>{title(p)}</Link></h2>
-                  <p>
-                    {p.packageType}
-                    {p.unitWeight ? ` · ${p.unitWeight}` : ""}
-                  </p>
-                  <p className="rb-shop-description">
-                    {productDescription(
-                      p.translations?.[locale]?.description || p.description,
-                    )}
-                  </p>
-                  <div className="rb-shop-price">
-                    <strong>{p.priceNetto>0?money(p.priceNetto):(locale==='ru'?'Цена уточняется':locale==='de'?'Preis auf Anfrage':locale==='fr'?'Prix sur demande':'Price on request')}</strong>
-                    <span>
-                      {t("net")}
-                    </span>
-                  </div>
-                  <small>{p.packageType} · {t("perPack")}{p.priceNetto>0 && kilograms(p.unitWeight) !== null && <> · {money(p.priceNetto / kilograms(p.unitWeight)!)}/kg</>}</small>
-                  <p className={"rb-shop-availability"+(!catalogAvailable(p)?" rb-stock-empty":"")}>
-                    {t(catalogAvailability(p))}
-                  </p>
+                  {weight && <p className="rb-card-weight"><Package size={15} aria-hidden="true" />{weight} · {t("perPack")}</p>}
+                  {description && <p className="rb-shop-description">{description}</p>}
+                  <CatalogCardAvailability product={p} />
+                  <CatalogCardPrice product={p} />
                   {qty > 0 ? (
                     <div className="rb-shop-in-basket">
                       <div className="rb-quantity">
