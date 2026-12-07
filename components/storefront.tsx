@@ -1,75 +1,63 @@
 "use client";
-import { useEffect, useState, useCallback, useSyncExternalStore } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { catalogAvailable } from "@/lib/catalog-presentation";
-import { CatalogCardAvailability, CatalogCardPrice, cartonWeightLabel } from "./catalog-card-facts";
+import { ArenaProductCard } from "./arena-product-card";
 import Link from "next/link";
-import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import { DeliveryCountryBanner } from "./delivery-country-banner";
-import { CatalogFilterPanel } from "./catalog-filter-panel";
-import { facetGroups, facetOptions, matchesFacets, productFacets, type FacetGroup, type FacetSelection, type FacetValue } from "@/lib/catalog-facets";
+import { CatalogFilterPanel, catalogToolbarCopy } from "./catalog-filter-panel";
+import { facetGroups, facetOptions, matchesFacets, matchesCatalogCategory, matchesCatalogQuery, productFacets, type FacetGroup, type FacetSelection, type FacetValue } from "@/lib/catalog-facets";
 import {
-  Plus,
-  Minus,
   Search,
   ShoppingBag,
   Package,
-  Fish,
 } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
-import { type LiveProduct, type LiveCategory } from "@/lib/live-api";
+import { type LiveProduct } from "@/lib/live-api";
 import { readShopCart, cartKey, type ShopCart } from "@/lib/shop-cart";
 import {
   productStorage,
-  productDescription,
 } from "@/lib/product-storage";
 import { useI18n } from "./i18n-provider";
 import { shopCopy } from "./shop-copy";
-const subscribeToSearch = (onChange: () => void) => {
-  window.addEventListener("popstate", onChange);
-  return () => window.removeEventListener("popstate", onChange);
-};
-const getBrowserSearch = () => window.location.search;
-const getServerSearch = () => "";
-
 export function Storefront({
   featured = false,
   basket = false,
   selection,
+  anchor,
 }: {
   featured?: boolean;
   basket?: boolean;
   selection?: string[];
+  anchor?: string;
 }) {
   const { t, locale } = useI18n();
   const c = shopCopy[locale];
   const { data: session, isPending } = useSession();
   const userId = session?.user.id || "guest";
   const [products, setProducts] = useState<LiveProduct[]>([]);
-  const [categories, setCategories] = useState<LiveCategory[]>([]);
   const [cart, setCart] = useState<ShopCart>({});
   const [ready, setReady] = useState(false);
   const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [facets, setFacets] = useState<FacetSelection>({});
-  const search = useSyncExternalStore(subscribeToSearch, getBrowserSearch, getServerSearch);
-  const searchParams = new URLSearchParams(search);
-  const [manualCategory, setCategory] = useState<string>();
-  const [manualQuery, setQuery] = useState<string>();
-  const category = manualCategory ?? searchParams.get("category") ?? "";
-  const query = manualQuery ?? searchParams.get("q") ?? "";
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
+  const [manualQuery, setManualQuery] = useState<{ searchKey: string; value: string }>();
+  const [categoryResetKey, setCategoryResetKey] = useState<string>();
+  const category = categoryResetKey === searchKey ? "" : searchParams.get("category") ?? "";
+  const query = manualQuery?.searchKey === searchKey ? manualQuery.value : searchParams.get("q") ?? "";
+  const setQuery = (value: string) => setManualQuery({ searchKey, value });
   const [view, setView] = useState<"grid" | "quick">("grid");
-  const viewLabels = locale === "ru" ? ["Плитка", "Быстрый заказ"] : locale === "fr" ? ["Grille", "Commande rapide"] : locale === "de" ? ["Kacheln", "Schnellbestellung"] : ["Grid", "Quick order"];
+  const toolbar = catalogToolbarCopy[locale];
   const [sort, setSort] = useState("name");
   const [notice, setNotice] = useState("");
   const load = useCallback(async () => {
     try {
-      const [p, cat] = await Promise.all([
-        fetch("/api/catalog").then(async r => { if (!r.ok) throw new Error("catalog"); return await r.json() as LiveProduct[]; }),
-        Promise.resolve([] as LiveCategory[]),
-      ]);
-      setProducts(p);
-      setCategories(cat.length ? cat : [...new Set(p.map(x => x.category))].map(id => ({id,name:id,active:true,translations:{}})));
+      const response = await fetch("/api/catalog", { cache: "no-store" });
+      if (!response.ok) throw new Error("catalog");
+      setProducts(await response.json() as LiveProduct[]);
       setError(false);
     } catch {
       setError(true);
@@ -124,10 +112,8 @@ export function Storefront({
     (p) =>
       (!selection || selection.includes(p.id)) &&
       (!basket || (cart[p.id] || 0) > 0) &&
-      (!category || p.category === category) &&
-      `${title(p)} ${p.id} ${p.species||""} ${p.description||""}`
-        .toLocaleLowerCase(locale)
-        .includes(query.trim().toLocaleLowerCase(locale)),
+      matchesCatalogCategory(p, category) &&
+      matchesCatalogQuery(p, query),
   );
   const annotated = candidates.map((product) => ({ product, facets: productFacets(product, productStorage(product)) }));
   const filtered = annotated.filter((item) => matchesFacets(item.facets, facets)).map((item) => item.product);
@@ -150,7 +136,7 @@ export function Storefront({
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const net = lines.reduce((n, p) => n + p.priceNetto * cart[p.id], 0);
   return (
-    <section className={`rb-store${featured ? " rb-store-featured" : ""}`}>
+    <section id={anchor} className={`rb-store${featured ? " rb-store-featured" : ""}`}>
       {!featured && (
         <>
           <div className="rb-section-heading">
@@ -180,38 +166,19 @@ export function Storefront({
         <>
           <label className="rb-search">
             <Search size={21} aria-hidden="true" />
-            <span className="sr-only">{t("search")}</span>
+            <span className="sr-only">{toolbar.search}</span>
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("search")}
+              placeholder={toolbar.search}
             />
           </label>
           <CatalogFilterPanel locale={locale} selected={facets} counts={counts} resultCount={filtered.length}
             toggle={toggleFacet} hasFilters={Boolean(query || category || facetGroups.some((group) => facets[group]?.length))}
-            clear={() => { setFacets({}); setCategory(""); setQuery(""); }} />
+            clear={() => { setFacets({}); setCategoryResetKey(searchKey); setQuery(""); }} />
           <DeliveryCountryBanner />
-          <label className="market-sort">{t("catalog")} <select aria-label={t("catalog")} value={sort} onChange={e=>setSort(e.target.value)}><option value="name">A → Z</option><option value="price">€ ↑</option></select></label>
-          <div className="rb-categories" aria-label={t("all")}>
-            <button
-              className={!category ? "active" : ""}
-              aria-pressed={!category}
-              onClick={() => setCategory("")}
-            >
-              {t("all")}
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                className={category === cat.id ? "active" : ""}
-                aria-pressed={category === cat.id}
-                onClick={() => setCategory(cat.id)}
-              >
-                {cat.translations?.[locale] || cat.name}
-              </button>
-            ))}
-          </div>
+          <label className="market-sort">{toolbar.sort} <select aria-label={toolbar.sort} value={sort} onChange={e=>setSort(e.target.value)}><option value="name">{toolbar.sortName}</option><option value="price">{toolbar.sortPrice}</option></select></label>
         </>
       ) : (
         <button
@@ -237,7 +204,7 @@ export function Storefront({
         {notice}
       </p>
       {!featured && !basket && <div className="rb-view-switch" role="group" aria-label={t("catalog")}>
-        {(["grid", "quick"] as const).map((mode, i) => <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)}>{viewLabels[i]}</button>)}
+        {(["grid", "quick"] as const).map((mode, i) => <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)}>{toolbar.view[i]}</button>)}
       </div>}
       {loading ? (
         <div className="rb-store-loading" role="status">
@@ -257,71 +224,10 @@ export function Storefront({
         </div>
       ) : (
         <div className={view === "quick" && !featured && !basket ? "rb-shop-grid rb-quick-list" : "rb-shop-grid"}>
-          {shown.map((p) => {
-            const state = productStorage(p);
-            const photo = p.imageUrl || p.images?.[0]?.url;
-            const weight = cartonWeightLabel(p.unitWeight, locale);
-            const description = productDescription(p.translations?.[locale]?.description || p.description);
-            const qty = cart[p.id] || 0;
-            return (
-              <article className="rb-shop-product" key={p.id}>
-                <Link href={`/products/${p.id}`} className="rb-shop-photo" aria-label={title(p)}>
-                  {photo ? (
-                    <Image src={photo} alt={title(p)} width={640} height={480} unoptimized />
-                  ) : <Fish size={48} aria-hidden="true" />}
-                  {state !== "unspecified" && (
-                    <span className={`rb-shop-condition rb-shop-condition--${state}`}>
-                      {state === "chilled" ? c.chilled : c.frozen}
-                    </span>
-                  )}
-                </Link>
-                <div className="rb-shop-product-body">
-                  {p.species && <small className="rb-card-species">{p.species}</small>}
-                  <h2><Link href={`/products/${p.id}`}>{title(p)}</Link></h2>
-                  {weight && <p className="rb-card-weight"><Package size={15} aria-hidden="true" />{weight} · {t("perPack")}</p>}
-                  {description && <p className="rb-shop-description">{description}</p>}
-                  <CatalogCardAvailability product={p} />
-                  <CatalogCardPrice product={p} />
-                  {qty > 0 ? (
-                    <div className="rb-shop-in-basket">
-                      <div className="rb-quantity">
-                        <button
-                          disabled={!ready || locked}
-                          aria-label={`${t("remove")} ${title(p)}`}
-                          onClick={() => change(p, -1)}
-                        >
-                          <Minus size={18} />
-                        </button>
-                        <output aria-label={`${c.box} ${title(p)}`}>
-                          {qty}
-                        </output>
-                        <button
-                          disabled={
-                            !ready || locked || qty >= Math.min(p.stock, 1000)
-                          }
-                          aria-label={`${t("add")} ${title(p)}`}
-                          onClick={() => change(p, 1)}
-                        >
-                          <Plus size={18} />
-                        </button>
-                      </div>
-                      <span>{c.box}</span>
-                    </div>
-                  ) : (
-                    <button
-                      className="rb-primary rb-add-to-cart"
-                      disabled={!ready || locked || p.stock === 0}
-                      onClick={() => change(p, 1)}
-                      aria-label={`${c.add}: ${title(p)}`}
-                    >
-                      <ShoppingBag size={19} />
-                      {c.add}
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+          {shown.map((p) => (
+            <ArenaProductCard key={p.id} product={p} title={title(p)} current={cart[p.id] || 0}
+              ready={ready} locked={locked} change={change} row={view === "quick" && !featured && !basket} />
+          ))}
         </div>
       )}
       {!loading && !error && !shown.length && (

@@ -106,19 +106,21 @@
 }
 
 .market-footer .rb-footer-text .rb-footer-legal {
-  background: #eaf3f8;
-  border: 1px solid #c1d6e5;
-  border-radius: 6px;
-  color: #102e50;
+  background: transparent;
+  border: 0;
+  color: #f5fbff;
   gap: 8px 18px;
-  padding: 10px 14px;
+  padding: 0;
 }
 
 .market-footer .rb-footer-legal :is(a, button) {
   align-items: center;
-  color: #102e50;
+  background: transparent;
+  border: 0;
+  color: inherit;
   display: inline-flex;
   min-height: 36px;
+  text-shadow: 0 1px 3px #102e50, 0 0 3px #102e50;
   text-decoration: underline;
   text-underline-offset: .17em;
 }

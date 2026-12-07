@@ -10,6 +10,14 @@ const copy: Record<Locale, [string, string, string, string, string, ...string[]]
   ar: ["التخزين", "التقطيع", "المعالجة", "المأكولات البحرية", "إعادة ضبط الفلاتر", "مبرد", "مجمد", "سمكة كاملة", "فيليه", "مدخن ساخناً", "مدخن بارداً", "مجفف", "مملح", "روبيان", "محار الإسكالوب", "مأكولات بحرية أخرى", "النتائج"],
 };
 
+export const catalogToolbarCopy = {
+  fr: { sort: "Trier par", sortName: "Nom : A à Z", sortPrice: "Prix croissant", view: ["Grille", "Liste"], search: "Rechercher dans le catalogue" },
+  en: { sort: "Sort by", sortName: "Name: A to Z", sortPrice: "Price: low to high", view: ["Grid", "List"], search: "Search the catalog" },
+  de: { sort: "Sortieren nach", sortName: "Name: A bis Z", sortPrice: "Niedrigster Preis zuerst", view: ["Raster", "Liste"], search: "Katalog durchsuchen" },
+  ru: { sort: "Сортировка", sortName: "Название: А–Я", sortPrice: "По возрастанию цены", view: ["Плитка", "Список"], search: "Поиск по каталогу" },
+  ar: { sort: "الترتيب حسب", sortName: "الاسم أبجدياً", sortPrice: "السعر من الأقل", view: ["شبكة", "قائمة"], search: "ابحث في الكتالوج" },
+} satisfies Record<Locale, { sort: string; sortName: string; sortPrice: string; view: [string, string]; search: string }>;
+
 export function CatalogFilterPanel({ locale, selected, counts, resultCount, toggle, clear, hasFilters }: {
   locale: Locale;
   selected: FacetSelection;
@@ -28,12 +36,12 @@ export function CatalogFilterPanel({ locale, selected, counts, resultCount, togg
         const active = selected[group]?.includes(value) ?? false;
         const count = counts[value] ?? 0;
         return <button key={value} type="button" aria-pressed={active} disabled={!active && count === 0} onClick={() => toggle(group, value)}>
-          {names[5 + options.indexOf(value)]} <span>{count}</span>
+          {names[5 + options.indexOf(value)]} <span>{new Intl.NumberFormat(locale).format(count)}</span>
         </button>;
       })}</div>
     </fieldset>)}
     <div className="rb-facet-tools">
-      <span role="status">{names[names.length - 1]}: {resultCount}</span>
+      <span role="status">{names[names.length - 1]}: {new Intl.NumberFormat(locale).format(resultCount)}</span>
       <button type="button" className="rb-text-button" disabled={!hasFilters} onClick={clear}>{names[4]}</button>
     </div>
   </section>;

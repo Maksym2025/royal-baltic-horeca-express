@@ -1,17 +1,16 @@
 "use client";
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import {Fish,ShoppingBag} from 'lucide-react';
-import {kilograms,remainingCartons} from '@/lib/cart-math';
+import {ChevronRight,Package} from 'lucide-react';
+import {remainingCartons} from '@/lib/cart-math';
 import {useSession} from '@/lib/auth-client';
 import type {LiveProduct} from '@/lib/live-api';
-import {fetchCatalogDetail} from '@/lib/catalog-presentation';
+import {catalogAvailable, fetchCatalogDetail} from '@/lib/catalog-presentation';
 import {productDescription, productStorage} from '@/lib/product-storage';
 import {readShopCart,cartKey} from '@/lib/shop-cart';
 import {useI18n} from './i18n-provider';
 import {shopCopy} from './shop-copy';
-import {CatalogCardAvailability, CatalogCardPrice, catalogCardMessages, cartonWeightLabel, formatCatalogMoney} from './catalog-card-facts';
+import {CatalogCardAvailability, CatalogCardPrice, CatalogPhoto, CatalogPhotoBadge, CatalogStepper, CatalogStorageChips, catalogCardMessages, cartonWeightLabel, formatCatalogMoney, productCollectionLabel} from './catalog-card-facts';
 
 export function ProductDetail({id}:{id:string}){
  const {locale,t}=useI18n(),c=shopCopy[locale],facts=catalogCardMessages(locale);
@@ -34,61 +33,77 @@ export function ProductDetail({id}:{id:string}){
  if(!current||isPending)return <main className="rb-state" role="status">{t('loading')}</main>;
  if(!product)return <main className="rb-state"><h1>{t(failed?'error':'noProducts')}</h1><Link href="/live">{c.continue}</Link></main>;
  const photos=product.images?.length?product.images.map(i=>i.url):product.imageUrl?[product.imageUrl]:[];
- const p=product,title=p.translations?.[locale]?.title||p.title,kg=kilograms(p.unitWeight);
+ const p=product,title=p.translations?.[locale]?.title||p.title;
  const weight=cartonWeightLabel(p.unitWeight,locale);
+ const collection=productCollectionLabel(p,locale);
  const storage=productStorage(p);
  const storageLabel=storage==='chilled'?c.chilled:storage==='frozen'?c.frozen:c.unknown;
  const description=productDescription(p.translations?.[locale]?.description||p.description);
+ const max=Number.isFinite(p.stock)?Math.min(1000,Math.max(0,Math.floor(p.stock))):0;
+ const boxes=Math.min(quantity, Math.max(max, 1));
+ const available=catalogAvailable(p);
+ const disabled=isPending||max<1||locked;
+ const specs: [string, string][] = [
+   ...(p.origin?[[t('origin'),p.origin] as [string,string]]:[]),
+   [facts.storage,storageLabel],
+   ...(weight?[[facts.cartonWeight,weight] as [string,string]]:[]),
+ ];
  function add(){
-   if(!product||isPending)return;
+   if(!product||disabled)return;
    const uid=session?.user.id||'guest';
    try{
      if(sessionStorage.getItem(`rb-pending-${uid}`)){setLocked(true);return;}
      const cart=readShopCart(uid);
      const room=remainingCartons(product.stock,cart[id]||0);
-     if(quantity>room){setFailed(true);setAdded(false);return;}
-     cart[id]=(cart[id]||0)+quantity;setFailed(false);
+     if(boxes>room){setFailed(true);setAdded(false);return;}
+     cart[id]=(cart[id]||0)+boxes;setFailed(false);
      sessionStorage.setItem(cartKey(uid),JSON.stringify(cart));setAdded(true);
    }catch{setFailed(true)}
  }
  return (
-   <main className="market-detail">
-     <Link href="/live">← {t('catalog')}</Link>
-     <div className="market-detail-grid">
+   <main className="market-detail rb-arena-detail">
+     <nav className="rb-arena-breadcrumb" aria-label={t('catalog')}>
+       <Link href="/live">{t('catalog')}</Link><ChevronRight size={13} aria-hidden="true"/><span aria-current="page">{title}</span>
+     </nav>
+     <div className="rb-arena-detail-grid">
        <div>
-         <div className="market-detail-photo">
-           {photos.length?<Image src={photos[photo]||photos[0]} alt={title} width={800} height={600} loading="eager" unoptimized/>:<Fish size={90} aria-hidden="true"/>}
+         <div className="rb-arena-detail-photo">
+           <CatalogPhoto src={photos[photo]||photos[0]} title={title} size="detail" />
+           <CatalogPhotoBadge product={p} />
          </div>
          {photos.length>1&&<div className="market-photo-thumbs">
-           {photos.map((url,index)=><button key={url} type="button" aria-label={`${title} · ${index+1}`} aria-pressed={photo===index} onClick={()=>setPhoto(index)}><Image src={url} alt="" width={96} height={80} unoptimized/></button>)}
+           {photos.map((url,index)=><button key={url} type="button" aria-label={`${title} · ${index+1}`} aria-pressed={photo===index} onClick={()=>setPhoto(index)}><CatalogPhoto src={url} title={title} size="thumb"/></button>)}
          </div>}
        </div>
-       <section>
-         <p className="rb-eyebrow">ROYAL BALTIC{p.species&&` · ${p.species}`}</p>
+       <section className="rb-arena-detail-info">
+         <CatalogStorageChips product={p} />
          <h1>{title}</h1>
-         <CatalogCardAvailability product={p} />
-         <CatalogCardPrice product={p} />
-         <div className="market-calculator">
-           <label>{c.box}<input type="number" min={1} max={Math.min(1000,p.stock)||1} step={1} value={quantity} disabled={p.stock<1} onChange={e=>{setQuantity(Math.max(1,Math.min(1000,p.stock||1,Math.trunc(Number(e.target.value)||1))));setAdded(false)}}/></label>
-           <output aria-live="polite">
-             {p.priceNetto>0?<><bdi>{formatCatalogMoney(quantity*p.priceNetto,locale)}</bdi> {t('net')}</>:facts.ask}
-             {kg!==null&&<> · {cartonWeightLabel(`${quantity*kg} kg`,locale)}</>}
-           </output>
-           <button className="rb-primary" disabled={isPending||p.stock<1||locked} onClick={add}><ShoppingBag size={18}/>{added?c.added:c.add}</button>
+         {collection&&<p className="rb-arena-detail-species">{collection}</p>}
+         {description&&<p className="rb-arena-detail-description">{description}</p>}
+         <div className="rb-arena-offer">
+           <CatalogCardPrice product={p} />
+           <div className="rb-arena-card-meta">
+             {weight&&<span><Package size={16} aria-hidden="true"/>{weight} · {t('perPack')}</span>}
+             <CatalogCardAvailability product={p} />
+           </div>
+           <div className="rb-arena-detail-actions">
+             <CatalogStepper boxes={boxes} onChange={(n)=>{setQuantity(n);setAdded(false)}} max={max} weight={p.unitWeight} disabled={disabled} title={title} />
+             <button type="button" className="rb-arena-button rb-arena-detail-add" disabled={disabled} onClick={add}>
+               <Package size={20} aria-hidden="true"/>
+               {added?c.added:!available?t('out'):p.priceNetto>0?`${c.add} · ${formatCatalogMoney(boxes*p.priceNetto,locale)}`:c.add}
+             </button>
+           </div>
            {added&&<Link className="rb-secondary" href="/cart">{c.viewCart} →</Link>}
            {locked&&<p role="alert">{t('orderLocked')} <Link href="/checkout">{c.checkout}</Link></p>}
            {failed&&<p role="alert">{t('error')}</p>}
          </div>
-         <p className="rb-detail-totals-note">{t('totalsNote')}</p>
-         <section className="rb-detail-specs">
+         <p className="rb-arena-detail-note">{t('totalsNote')}</p>
+         <section className="rb-arena-specs">
            <h2>{facts.specs}</h2>
            <dl>
-             {weight&&<><dt>{facts.cartonWeight}</dt><dd>{weight}</dd></>}
-             <dt>{facts.storage}</dt><dd>{storageLabel}</dd>
-             {p.species&&<><dt>{t('species')}</dt><dd>{p.species}</dd></>}
-             {p.origin&&<><dt>{t('origin')}</dt><dd>{p.origin}</dd></>}
+             {specs.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+             <div><dt>{facts.availability}</dt><dd><CatalogCardAvailability product={p} /></dd></div>
            </dl>
-           {description&&<p>{description}</p>}
          </section>
        </section>
      </div>

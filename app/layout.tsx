@@ -12,6 +12,7 @@ import "./procurement.css";
 import "./design-fonts.css";
 import "./market.css";
 import "./privacy-consent.css";
+import "./catalog-front.css";
 async function storefrontLocale() {
   const value = (await cookies()).get("rb_locale")?.value;
   return isLocale(value) ? value : "fr";

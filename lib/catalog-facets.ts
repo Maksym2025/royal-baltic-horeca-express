@@ -43,3 +43,47 @@ export function productFacets(
 export function matchesFacets(item: ProductFacets, selected: FacetSelection, ignore?: FacetGroup) {
   return facetGroups.every((group) => group === ignore || !selected[group]?.length || selected[group].some((value) => item[group]?.includes(value)));
 }
+
+export function searchableText(text: string | null | undefined) {
+  return normalized(text).normalize("NFD").replace(/\p{M}+/gu, "").replace(/œ/gu, "oe").replace(/æ/gu, "ae");
+}
+
+export function matchesCatalogQuery(
+  product: { title: string; category?: string; species?: string | null; description?: string | null; translations?: Record<string, { title?: string; description?: string }> },
+  query: string,
+) {
+  const needle = searchableText(query);
+  if (!needle) return true;
+  return [product.title, product.description, product.species, product.category,
+    ...Object.values(product.translations ?? {}).flatMap(({ title, description }) => [title, description])]
+    .some((value) => searchableText(value).includes(needle));
+}
+
+export function matchesCatalogCategory(
+  product: { title: string; category: string; species?: string | null },
+  category: string,
+) {
+  if (!category) return true;
+  const literal = searchableText(category);
+  const c = searchableText(product.category);
+  const species = searchableText(product.species);
+  const title = searchableText(product.title);
+  const primary = c + " " + species;
+  if (literal === "roe" || literal === "salmon") {
+    const isRoe = /\b(?:roe|rog[e]?n|caviar|oeufs?|œufs?)\b|икра/u.test(primary + " " + title);
+    if (literal === "roe") return isRoe;
+    return !isRoe && /\b(?:salmon|saumon|coho|lachs)\b|лосос|кижуч/u.test(primary + " " + title);
+  }
+  if (literal === "trout") {
+    const text = primary + " " + title;
+    return /\b(?:trout|truite|forelle)\b|форел/u.test(text) && !/\b(?:roe|rog[e]?n|caviar|oeufs?|œufs?)\b|икра/u.test(text);
+  }
+  if (literal === "seafood") {
+    return /\b(?:seafood|fruits de mer|meeresfruchte)\b|морепродукт/u.test(primary)
+      || Boolean(productFacets(product, "unspecified").seafood?.length);
+  }
+  if (literal === "whitefish") {
+    return /\b(?:whitefish|white fish|poissons? blancs?|weissfisch|cod|cabillaud|morue|kabeljau|merlu|hake|haddock|eglefin|pollock|lieu noir|sandre|zander)\b|белая рыба|треск|судак|минтай|пикш|хек/u.test(primary + " " + title);
+  }
+  return literal === c;
+}

@@ -18,7 +18,7 @@ import { heroCopy } from "./hero-copy";
 export function CatalogButton() {
   const { locale } = useI18n();
   return (
-    <Link href="/live" className="rb-motion-cta">
+    <Link href="/#catalog" className="rb-motion-cta">
       <span>{designCopy[locale].explore}</span>
       <span className="rb-motion-arrow" aria-hidden="true">
         <ArrowUpRight size={22} />
@@ -26,7 +26,7 @@ export function CatalogButton() {
     </Link>
   );
 }
-export function LandingHero({ welcome = false, preview = false }: { welcome?: boolean; preview?: boolean }) {
+export function LandingHero({ welcome = false, preview = false, catalogFirst = false }: { welcome?: boolean; preview?: boolean; catalogFirst?: boolean }) {
   const { t, locale } = useI18n();
   const c = designCopy[locale];
   const hero = heroCopy[locale === "ar" ? "en" : locale];
@@ -37,23 +37,25 @@ export function LandingHero({ welcome = false, preview = false }: { welcome?: bo
     [Truck, shop.delivery, shop.deliveryText],
     [Package, shop.boxes, shop.boxesText],
   ] as const;
+  const HeroHeading = catalogFirst ? "h2" : "h1";
   return (
     <main className="rb-landing">
+      {catalogFirst && <Storefront anchor="catalog" />}
       <section className="rb-ocean-hero rb-captain-hero">
         <Image className="rb-ocean-image" src="/images/captain-clean.jpg" alt="" fill sizes="100vw" priority/>
         <div className="rb-ocean-action">
           <p className="rb-eyebrow">{hero.badge}</p>
-          <h1>{hero.title}</h1>
+          <HeroHeading className="rb-home-hero-title">{hero.title}</HeroHeading>
           <p className="rb-captain-subtitle">{hero.subtitle}</p>
           <div className="rb-captain-ctas">
-            <Link className="rb-captain-secondary rb-catalog-glow" href="/live">{hero.secondary}<ArrowUpRight size={20}/></Link>
+            <Link className="rb-captain-secondary rb-catalog-glow" href={catalogFirst ? "#catalog" : "/live"}>{hero.secondary}<ArrowUpRight size={20}/></Link>
           </div>
         </div>
         <div className="rb-captain-trust">{hero.trust.map((label,index)=>{const Icon=[Truck,Thermometer,Fish,Package][index];return <div key={label}><Icon size={22} aria-hidden="true"/><span>{label}</span></div>})}</div>
       </section>
       {!welcome && (
         <>
-          <section className="market-range" aria-label={c.selection}>{[["salmon",0],["seafood",1],["whitefish",2],["roe",3]].map(([key,i])=><Link href={"/live?category="+({salmon:"Salmon",seafood:"Seafood",whitefish:"Whitefish",roe:"Roe"}[String(key)]||"")} key={key}><Image src={`/images/product-${i}.jpg`} alt="" width={360} height={240}/><span>{c[key as "salmon"]} ↗</span></Link>)}</section>
+          <section className="market-range" aria-label={c.selection}>{[["salmon",0],["seafood",1],["whitefish",2],["roe",3]].map(([key,i])=><Link href={"/?category="+key+"#catalog"} key={key}><Image src={`/images/product-${i}.jpg`} alt="" width={360} height={240}/><span>{c[key as "salmon"]} ↗</span></Link>)}</section>
           {preview && <MarketSections/>}
           {!preview && <><section className="rb-home-shortcuts" aria-label={t("orders")}>
             <Link href="/account?view=orders">
@@ -71,9 +73,7 @@ export function LandingHero({ welcome = false, preview = false }: { welcome?: bo
               </span>
             </Link>
           </section>
-          <section className="rb-home-section">
-            <Storefront featured />
-          </section></>}
+          {!catalogFirst && <section className="rb-home-section"><Storefront featured /></section>}</>}
         </>
       )}
       {!preview && <><section className="rb-home-section">
@@ -106,7 +106,7 @@ export function LandingHero({ welcome = false, preview = false }: { welcome?: bo
             </li>
           ))}
         </ol>
-        <Link className="rb-primary" href="/live">
+        <Link className="rb-primary" href={catalogFirst ? "#catalog" : "/live"}>
           {c.explore}
           <ArrowUpRight size={20} aria-hidden="true" />
         </Link>

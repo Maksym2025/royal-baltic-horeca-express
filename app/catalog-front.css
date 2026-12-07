@@ -1,0 +1,32 @@
+.rb-store#catalog { scroll-margin-block-start: 16px; }
+.rb-home-hero-title {
+  color: #fff;
+  font-weight: 750;
+  font-size: clamp(32px, 3.6vw, 58px);
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  margin: 20px 0;
+  text-wrap: balance;
+}
+.rb-facet-panel { gap: .68rem; }
+.rb-facet-group > div { gap: .4rem; }
+.rb-facet-group button { border-radius: 999px; padding-inline: .8rem; }
+.rb-facet-group button span {
+  display: inline-block;
+  margin-inline-start: .25rem;
+  padding-inline: .28rem;
+  border-radius: .45rem;
+  background: #e7efef;
+  color: #36575f;
+}
+.rb-facet-group button[aria-pressed="true"] span { background: #275b65; color: white; }
+@media (min-width: 760px) {
+  .rb-facet-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+  }
+  .rb-facet-tools { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .rb-store#catalog { scroll-margin-block-start: 70px; }
+}

@@ -1,19 +1,26 @@
 "use client";
 
+import { matchesCatalogCategory } from "@/lib/catalog-facets";
+import { catalogCollections, catalogCollectionLabels } from "@/lib/i18n/catalog-collections";
+import { useState } from "react";
+import Image from "next/image";
+import { Fish, Minus, Plus, Snowflake, Thermometer } from "lucide-react";
 import { kilograms } from "@/lib/cart-math";
 import { catalogAvailability, catalogAvailable } from "@/lib/catalog-presentation";
+import { productStorage } from "@/lib/product-storage";
 import type { LiveProduct } from "@/lib/live-api";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import { useI18n } from "./i18n-provider";
+import { shopCopy } from "./shop-copy";
+import "./catalog-arena.css";
 
-const messages: Record<Locale, { ask: string; kg: string; cartonWeight: string; specs: string; storage: string }> = {
-  fr: { ask: "Prix sur demande", kg: "par kg", cartonWeight: "Poids par carton", specs: "Caractéristiques", storage: "Conservation" },
-  en: { ask: "Price on request", kg: "per kg", cartonWeight: "Carton weight", specs: "Specifications", storage: "Storage" },
-  de: { ask: "Preis auf Anfrage", kg: "pro kg", cartonWeight: "Kartongewicht", specs: "Produkteigenschaften", storage: "Lagerung" },
-  ru: { ask: "Цена по запросу", kg: "за кг", cartonWeight: "Вес короба", specs: "Характеристики", storage: "Хранение" },
-  ar: { ask: "السعر عند الطلب", kg: "لكل كغ", cartonWeight: "وزن الصندوق", specs: "المواصفات", storage: "التخزين" },
+const messages: Record<Locale, { ask: string; kg: string; cartonWeight: string; specs: string; storage: string; availability: string }> = {
+  fr: { ask: "Prix sur demande", kg: "/ kg", cartonWeight: "Poids par carton", specs: "Caractéristiques", storage: "Conservation", availability: "Disponibilité" },
+  en: { ask: "Price on request", kg: "/ kg", cartonWeight: "Carton weight", specs: "Specifications", storage: "Storage", availability: "Availability" },
+  de: { ask: "Preis auf Anfrage", kg: "/ kg", cartonWeight: "Kartongewicht", specs: "Produkteigenschaften", storage: "Lagerung", availability: "Verfügbarkeit" },
+  ru: { ask: "Цена по запросу", kg: "/ кг", cartonWeight: "Вес короба", specs: "Характеристики", storage: "Хранение", availability: "Наличие" },
+  ar: { ask: "السعر عند الطلب", kg: "/ كغ", cartonWeight: "وزن الصندوق", specs: "المواصفات", storage: "التخزين", availability: "التوفر" },
 };
-
 export function catalogCardMessages(locale: Locale) {
   return messages[locale];
 }
@@ -33,27 +40,84 @@ export function CatalogCardPrice({ product }: { product: Pick<LiveProduct, "pric
   const copy = messages[locale];
   const { priceNetto, unitWeight } = product;
   if (!Number.isFinite(priceNetto) || priceNetto <= 0) {
-    return <div className="rb-card-prices"><p className="rb-card-price-on-request">{copy.ask}</p></div>;
+    return <div className="rb-arena-price-line"><p className="rb-card-price-on-request">{copy.ask}</p></div>;
   }
   const kg = kilograms(unitWeight);
   return (
-    <div className={kg === null ? "rb-card-prices" : "rb-card-prices rb-card-has-kilo"}>
-      <div className="rb-card-carton-price">
+    <div className="rb-arena-price-line">
+      {kg !== null && <p className="rb-card-kilo-price"><strong><bdi>{formatCatalogMoney(priceNetto / kg, locale)}</bdi></strong><span>{copy.kg} · {t("net")}</span></p>}
+      <p className={"rb-card-carton-price"+(kg === null ? " rb-arena-only-price" : "")}>
         <strong><bdi>{formatCatalogMoney(priceNetto, locale)}</bdi></strong>
-        <span>{t("perPack")} · {t("net")}</span>
-      </div>
-      {kg !== null && <div className="rb-card-kilo-price"><strong><bdi>{formatCatalogMoney(priceNetto / kg, locale)}</bdi></strong><span>{copy.kg} · {t("net")}</span></div>}
+        <span>{t("perPack")}{kg === null && ` · ${t("net")}`}</span>
+      </p>
     </div>
   );
 }
 
 export function CatalogCardAvailability({ product }: { product: Pick<LiveProduct, "stockStatus" | "stock"> }) {
   const { t } = useI18n();
-  const available = catalogAvailable(product);
+  return <p className="rb-arena-stock-note">{t(catalogAvailability(product))}</p>;
+}
+
+export function CatalogPhoto({ src, title, size = "card" }: { src?: string | null; title: string; size?: "card" | "detail" | "thumb" }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (!src || failedSrc === src)
+    return <span className="rb-arena-no-image" aria-hidden="true"><Fish size={size === "detail" ? 64 : size === "thumb" ? 25 : 42} /></span>;
+  return <Image src={src} alt={size === "thumb" ? "" : title} width={size === "thumb" ? 96 : size === "detail" ? 800 : 640} height={size === "thumb" ? 80 : size === "detail" ? 800 : 480} loading={size === "detail" ? "eager" : "lazy"} onError={() => setFailedSrc(src)} unoptimized />;
+}
+
+export function CatalogPhotoBadge({ product }: { product: Pick<LiveProduct, "stockStatus" | "stock"> }) {
+  const { t } = useI18n();
+  return catalogAvailable(product) ? null : <span className="rb-arena-empty-badge">{t("out")}</span>;
+}
+
+export function CatalogStorageChips({ product }: { product: LiveProduct }) {
+  const { locale } = useI18n();
+  const state = productStorage(product);
+  if (state === "unspecified" && !product.origin) return null;
+  const c = shopCopy[locale];
+  return <div className="rb-arena-chips">
+    {state === "chilled" && <span className="rb-arena-chip rb-arena-chilled"><Thermometer size={13} aria-hidden="true" />{c.chilled}</span>}
+    {state === "frozen" && <span className="rb-arena-chip rb-arena-frozen"><Snowflake size={13} aria-hidden="true" />{c.frozen}</span>}
+    {product.origin && <span className="rb-arena-chip">{product.origin}</span>}
+  </div>;
+}
+
+const cartonUnits: Record<Locale, Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }> = {
+  fr: { one: "carton", other: "cartons" },
+  en: { one: "box", other: "boxes" },
+  de: { one: "Karton", other: "Kartons" },
+  ru: { one: "ящик", few: "ящика", many: "ящиков", other: "ящика" },
+  ar: { one: "صندوق", two: "صندوقان", few: "صناديق", other: "صندوق" },
+};
+function cartonCount(boxes: number, locale: Locale) {
+  const forms = cartonUnits[locale];
+  const unit = forms[new Intl.PluralRules(locale).select(boxes)] || forms.other;
+  return `${new Intl.NumberFormat(locale).format(boxes)} ${unit}`;
+}
+
+export function CatalogStepper({ boxes, onChange, min = 1, max, weight, disabled, title }: {
+  boxes: number; onChange: (boxes: number) => void; min?: number; max: number; weight: string | null;
+  disabled: boolean; title: string;
+}) {
+  const { locale, t } = useI18n();
+  const c = shopCopy[locale];
+  const view = cartonsWeight(boxes, weight, locale);
   return (
-    <p className={"rb-shop-availability rb-card-availability" + (available ? "" : " rb-stock-empty")}>
-      <span className="rb-card-availability-dot" aria-hidden="true" />
-      {t(catalogAvailability(product))}
-    </p>
+    <div className="rb-arena-stepper" role="group" aria-label={`${c.box}: ${title}`}>
+      <button type="button" disabled={disabled || boxes <= min} onClick={() => onChange(boxes - 1)} aria-label={`${t("remove")} ${title}`}><Minus size={16} aria-hidden="true" /></button>
+      <output aria-live="polite"><strong>{cartonCount(boxes, locale)}</strong>{view && <small>{view}</small>}</output>
+      <button type="button" disabled={disabled || boxes >= max} onClick={() => onChange(boxes + 1)} aria-label={`${t("add")} ${title}`}><Plus size={16} aria-hidden="true" /></button>
+    </div>
   );
+}
+
+function cartonsWeight(boxes: number, weight: string | null, locale: Locale) {
+  const kg = kilograms(weight);
+  return kg === null ? null : cartonWeightLabel(`${Math.round(boxes * kg * 1000) / 1000} kg`, locale);
+}
+
+export function productCollectionLabel(product: { title: string; category: string; species?: string | null }, locale: Locale) {
+  const group = catalogCollections.find((collection) => matchesCatalogCategory(product, collection));
+  return group ? catalogCollectionLabels[locale][group] : "";
 }
