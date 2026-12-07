@@ -2,24 +2,25 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Package, ShoppingBag } from "lucide-react";
+import { ArrowUpRight, Package, ShoppingBag } from "lucide-react";
+import { cardCommercialCopy } from "@/lib/i18n/card-commercial-copy";
+import { catalogCartonLimit, clampCartons } from "@/lib/catalog-purchase";
 import { catalogAvailable } from "@/lib/catalog-presentation";
 import type { LiveProduct } from "@/lib/live-api";
 import { useI18n } from "./i18n-provider";
 import { shopCopy } from "./shop-copy";
-import { CatalogCardAvailability, CatalogCardPrice, CatalogPhoto, CatalogPhotoBadge, CatalogStepper, CatalogStorageChips, cartonWeightLabel, productCollectionLabel } from "./catalog-card-facts";
+import { CatalogCardAvailability, CatalogCardPrice, CatalogCaseWeight, CatalogPhoto, CatalogPhotoBadge, CatalogStepper, CatalogStorageChips, formatCatalogMoney, productCollectionLabel } from "./catalog-card-facts";
 
 export function ArenaProductCard({ product, title, current, ready, locked, change, row = false, displayOnly = false }: {
   product: LiveProduct; title: string; current: number; ready: boolean; locked: boolean;
   change: (product: LiveProduct, delta: number) => void; row?: boolean; displayOnly?: boolean;
 }) {
-  const { locale, t } = useI18n();
+  const { locale } = useI18n();
   const c = shopCopy[locale];
   const [selected, setSelected] = useState(1);
-  const max = Number.isFinite(product.stock) ? Math.min(1000, Math.max(0, Math.floor(product.stock))) : 0;
-  const boxes = Math.min(selected, Math.max(1, max));
+  const max = catalogCartonLimit(product.stock, product.priceNetto, product.stockStatus);
+  const boxes = clampCartons(selected, 1, max);
   const photo = product.imageUrl || product.images?.[0]?.url;
-  const weight = cartonWeightLabel(product.unitWeight, locale);
   const href = `/products/${product.id}`;
   const disabled = !ready || locked || max === 0;
   const available = catalogAvailable(product);
@@ -37,19 +38,20 @@ export function ArenaProductCard({ product, title, current, ready, locked, chang
           {collection && <p>{collection}</p>}
         </div>
         <div className="rb-arena-card-meta">
-          {weight && <span><Package size={14} aria-hidden="true" />{weight} · {t("perPack")}</span>}
-          {available && <CatalogCardAvailability product={product} />}
+          <span><Package size={14} aria-hidden="true" /><CatalogCaseWeight weight={product.unitWeight} /></span>
+          {(available || row) && <CatalogCardAvailability product={product} />}
         </div>
         <CatalogCardPrice product={product} />
-        {!displayOnly && (available || current > 0) && <div className="rb-arena-card-actions">
+        {!displayOnly && (max > 0 || current > 0) && <div className="rb-arena-card-actions">
           {current > 0
             ? <CatalogStepper boxes={current} onChange={(n) => change(product, n-current)} min={0} max={max} weight={product.unitWeight} disabled={!ready || locked} title={title} />
             : <CatalogStepper boxes={boxes} onChange={setSelected} max={max} weight={product.unitWeight} disabled={disabled} title={title} />}
           {current === 0 && <button type="button" className="rb-arena-button rb-add-to-cart" disabled={disabled} onClick={() => change(product, boxes)} aria-label={`${c.add}: ${title}`}>
             <ShoppingBag size={15} aria-hidden="true" />
-            {available ? c.add : t("out")}
+            {c.add} · {formatCatalogMoney(boxes * product.priceNetto, locale)}
           </button>}
         </div>}
+        {displayOnly && !row && <Link className="rb-arena-view" href={href} aria-label={`${cardCommercialCopy[locale].details}: ${title}`}>{cardCommercialCopy[locale].details} <ArrowUpRight size={14} aria-hidden="true" /></Link>}
       </div>
     </article>
   );

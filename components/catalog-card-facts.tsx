@@ -5,6 +5,8 @@ import { catalogCollections, catalogCollectionLabels } from "@/lib/i18n/catalog-
 import { useState } from "react";
 import Image from "next/image";
 import { Fish, Minus, Plus, Snowflake, Thermometer } from "lucide-react";
+import { cardCommercialCopy } from "@/lib/i18n/card-commercial-copy";
+import { catalogTemperature, clampCartons, countryOfOrigin } from "@/lib/catalog-purchase";
 import { kilograms } from "@/lib/cart-math";
 import { catalogAvailability, catalogAvailable } from "@/lib/catalog-presentation";
 import { productStorage } from "@/lib/product-storage";
@@ -55,14 +57,26 @@ export function CatalogCardPrice({ product }: { product: Pick<LiveProduct, "pric
 }
 
 export function CatalogCardAvailability({ product }: { product: Pick<LiveProduct, "stockStatus" | "stock"> }) {
-  const { t } = useI18n();
-  return <p className="rb-arena-stock-note">{t(catalogAvailability(product))}</p>;
+  const { locale, t } = useI18n();
+  const state = catalogAvailability(product);
+  const c = cardCommercialCopy[locale];
+  const count = Number.isSafeInteger(product.stock) && product.stock > 0 ? product.stock : 0;
+  return <p className={`rb-arena-stock-note${state === "low" ? " rb-arena-stock-low" : ""}`}>
+    {state !== "out" && count ? `${state === "low" ? c.left : c.stock}: ${cartonCount(count, locale)}` : t(state)}
+  </p>;
+}
+
+export function CatalogCaseWeight({ weight }: { weight: string | null }) {
+  const { locale } = useI18n();
+  const label = cartonWeightLabel(weight, locale);
+  return label ? <>{cartonCount(1, locale)} = {label}</> : <>{cartonCount(1, locale)}</>;
 }
 
 export function CatalogPhoto({ src, title, size = "card" }: { src?: string | null; title: string; size?: "card" | "detail" | "thumb" }) {
+  const { locale } = useI18n();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   if (!src || failedSrc === src)
-    return <span className="rb-arena-no-image" aria-hidden="true"><Fish size={size === "detail" ? 64 : size === "thumb" ? 25 : 42} /></span>;
+    return <span className="rb-arena-no-image" aria-hidden={size === "thumb"}><Fish aria-hidden="true" size={size === "detail" ? 56 : size === "thumb" ? 22 : 32} />{size !== "thumb" && <small>{cardCommercialCopy[locale].photo}</small>}</span>;
   // Same approved photo, served as a stable JPEG for the SKU whose WebP
   // appeared corrupted in the owner's browser. New CRM photos still win.
   const displaySrc = src === "/api/catalog/images/372f4051-de22-4b02-8d5a-31ce877d1657"
@@ -78,12 +92,15 @@ export function CatalogPhotoBadge({ product }: { product: Pick<LiveProduct, "sto
 export function CatalogStorageChips({ product }: { product: LiveProduct }) {
   const { locale } = useI18n();
   const state = productStorage(product);
-  if (state === "unspecified" && !product.origin) return null;
+  const temperature = catalogTemperature(product.storageTemperature);
+  const origin = countryOfOrigin(product.origin, locale);
+  if (state === "unspecified" && !origin && !temperature) return null;
   const c = shopCopy[locale];
   return <div className="rb-arena-chips">
-    {state === "chilled" && <span className="rb-arena-chip rb-arena-chilled"><Thermometer size={13} aria-hidden="true" />{c.chilled}</span>}
-    {state === "frozen" && <span className="rb-arena-chip rb-arena-frozen"><Snowflake size={13} aria-hidden="true" />{c.frozen}</span>}
-    {product.origin && <span className="rb-arena-chip">{product.origin}</span>}
+    {state === "chilled" && <span className="rb-arena-chip rb-arena-chilled"><Thermometer size={13} aria-hidden="true" />{c.chilled}{temperature && <> · <bdi>{temperature}</bdi></>}</span>}
+    {state === "frozen" && <span className="rb-arena-chip rb-arena-frozen"><Snowflake size={13} aria-hidden="true" />{c.frozen}{temperature && <> · <bdi>{temperature}</bdi></>}</span>}
+    {state === "unspecified" && temperature && <span className="rb-arena-chip"><bdi>{temperature}</bdi></span>}
+    {origin && <span className="rb-arena-chip">{origin}</span>}
   </div>;
 }
 
@@ -91,10 +108,10 @@ const cartonUnits: Record<Locale, Partial<Record<Intl.LDMLPluralRule, string>> &
   fr: { one: "carton", other: "cartons" },
   en: { one: "box", other: "boxes" },
   de: { one: "Karton", other: "Kartons" },
-  ru: { one: "ящик", few: "ящика", many: "ящиков", other: "ящика" },
+  ru: { one: "короб", few: "короба", many: "коробов", other: "короба" },
   ar: { one: "صندوق", two: "صندوقان", few: "صناديق", other: "صندوق" },
 };
-function cartonCount(boxes: number, locale: Locale) {
+export function cartonCount(boxes: number, locale: Locale) {
   const forms = cartonUnits[locale];
   const unit = forms[new Intl.PluralRules(locale).select(boxes)] || forms.other;
   return `${new Intl.NumberFormat(locale).format(boxes)} ${unit}`;
@@ -107,16 +124,26 @@ export function CatalogStepper({ boxes, onChange, min = 1, max, weight, disabled
   const { locale, t } = useI18n();
   const c = shopCopy[locale];
   const view = cartonsWeight(boxes, weight, locale);
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className="rb-arena-stepper" role="group" aria-label={`${c.box}: ${title}`}>
       <button type="button" disabled={disabled || boxes <= min} onClick={() => onChange(boxes - 1)} aria-label={`${t("remove")} ${title}`}><Minus size={16} aria-hidden="true" /></button>
-      <output aria-live="polite"><strong>{cartonCount(boxes, locale)}</strong>{view && <small>{view}</small>}</output>
+      <div className="rb-arena-stepper-value">
+        <input type="text" inputMode="numeric" aria-label={`${cardCommercialCopy[locale].quantity}: ${title}`}
+          value={draft ?? String(boxes)} disabled={disabled}
+          onFocus={e => e.currentTarget.select()}
+          onChange={e => { if (/^\d{0,4}$/.test(e.target.value)) setDraft(e.target.value); }}
+          onBlur={() => { if (draft) onChange(clampCartons(Number(draft), min, max)); setDraft(null); }}
+          onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
+        />
+        <output aria-live="polite">{cartonCount(boxes, locale)}{view && <> · {view}</>}</output>
+      </div>
       <button type="button" disabled={disabled || boxes >= max} onClick={() => onChange(boxes + 1)} aria-label={`${t("add")} ${title}`}><Plus size={16} aria-hidden="true" /></button>
     </div>
   );
 }
 
-function cartonsWeight(boxes: number, weight: string | null, locale: Locale) {
+export function cartonsWeight(boxes: number, weight: string | null, locale: Locale) {
   const kg = kilograms(weight);
   return kg === null ? null : cartonWeightLabel(`${Math.round(boxes * kg * 1000) / 1000} kg`, locale);
 }

@@ -5,10 +5,9 @@ import { ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ContentItem } from "@/lib/server/content";
 import type { LiveProduct } from "@/lib/live-api";
-import { catalogAvailable } from "@/lib/catalog-presentation";
 import { useI18n } from "./i18n-provider";
 import { designCopy } from "./design-copy";
-import { CatalogPhoto } from "./catalog-card-facts";
+import { ArenaProductCard } from "./arena-product-card";
 
 export const showcaseCopy = {
   fr: { waiting: "Produits en attente de réapprovisionnement", recommended: "Sélection recommandée", weekly: "Sélection de la semaine" },
@@ -47,7 +46,7 @@ export function useHomeCollections(enabled: boolean) {
 export function HomeCollection({ slug, products, blocks }: {
   slug: "weekly" | "chef"; products: LiveProduct[]; blocks: ContentItem[];
 }) {
-  const { locale, t } = useI18n();
+  const { locale } = useI18n();
   const ids = blocks.find(item => item.slug === slug)?.settings.productIds || [];
   const byId = new Map(products.map(product => [product.id, product]));
   const selected = [...new Set(ids)].map(id => byId.get(id)).filter((p): p is LiveProduct => !!p).slice(0, 4);
@@ -55,15 +54,10 @@ export function HomeCollection({ slug, products, blocks }: {
   return <section className={`rb-home-curation rb-home-curation-${slug}`} aria-labelledby={`home-${slug}`}>
     <div className="rb-home-curation-inner">
       <h2 id={`home-${slug}`}>{showcaseCopy[locale][slug === "chef" ? "recommended" : "weekly"]}</h2>
-      <ul>{selected.map(p => {
-        const title = p.translations?.[locale]?.title || p.title;
-        const photo = p.imageUrl || p.images?.[0]?.url;
-        return <li key={p.id}><Link href={`/products/${p.id}`}>
-          {photo && <span className="rb-curation-thumb"><CatalogPhoto title={title} src={photo} size="thumb" /></span>}
-          <span><strong>{title}</strong>{!catalogAvailable(p) && <small>{t("out")}</small>}</span>
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </Link></li>;
-      })}</ul>
+      <div className="rb-shop-grid rb-home-collection-grid">
+        {selected.map(p => <ArenaProductCard key={p.id} product={p} title={p.translations?.[locale]?.title || p.title}
+          displayOnly current={0} ready={false} locked={false} change={() => {}} />)}
+      </div>
     </div>
   </section>;
 }

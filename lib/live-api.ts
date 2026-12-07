@@ -28,6 +28,9 @@ export type LiveProduct = {
   origin: string | null;
   species: string | null;
   unitWeight: string | null;
+  /** Optional, approved display facts from the catalog source. */
+  storageTemperature?: string | null;
+  cartonsPerPallet?: number | null;
   imageUrl: string | null;
   images: CatalogImage[];
   translations: Record<string, { title: string; description: string }>;

@@ -117,3 +117,54 @@
 @media (prefers-reduced-motion: reduce) {
   .rb-shop-product.rb-arena-card, .rb-arena-photo img { transition: none; transform: none; }
 }
+
+/* Product-facing offer: box first, equivalent kg and net price immediately below. */
+.rb-arena-photo { aspect-ratio: 5 / 3; }
+.rb-arena-detail-photo { aspect-ratio: 5 / 4; }
+.rb-arena-no-image {
+  align-content: center;
+  gap: .45rem;
+  background: linear-gradient(155deg,#f8fbfd,#e9f0f7);
+}
+.rb-arena-no-image small { color:#415872; font-size:.72rem; font-weight:650; }
+.rb-arena-stock-note.rb-arena-stock-low { color: #a74014; }
+.rb-arena-view {
+  display:flex; align-items:center; justify-content:space-between; gap:.35rem;
+  margin-top:auto; padding:.45rem .68rem; min-height:2.2rem;
+  border:1px solid #c7d9ee; border-radius:8px;
+  color:#1e5187; text-decoration:none; font-size:.75rem; font-weight:750;
+}
+.rb-arena-view:hover { background:#eff7ff; border-color:#84a9d0; }
+.rb-arena-card-meta > span { white-space: normal; }
+.rb-arena-offer-meta, .rb-arena-order-limits, .rb-arena-total {
+  display:flex; justify-content:space-between; align-items:baseline; gap:.4rem 1rem; flex-wrap:wrap;
+}
+.rb-arena-offer-meta { margin-bottom:.8rem; }
+.rb-arena-offer-meta > span {
+  display:inline-flex; align-items:center; gap:.45rem; color:#334b65; font-size:.9rem; font-weight:700;
+}
+.rb-arena-order-limits {
+  margin-top:.75rem; padding-top:.7rem; border-top:1px solid #dfe8f3;
+  color:#40566e; font-size:.78rem;
+}
+.rb-arena-total { margin:.75rem 0 0; color:#344963; font-size:.9rem; }
+.rb-arena-total strong { color:#0f172a; font-size:1.04rem; }
+.rb-arena-stepper-value {
+  display:grid; align-content:center; min-width:0; border-radius:8px; background:#edf3f9;
+  text-align:center; color:#0f172a; font-variant-numeric:tabular-nums;
+}
+.rb-arena-stepper-value input {
+  width:5.25rem; min-width:0; padding:.22rem .15rem 0; text-align:center; font:inherit;
+  font-size:.75rem; font-weight:750; background:none; color:inherit; border:0;
+}
+.rb-arena-stepper .rb-arena-stepper-value output {
+  display:block; min-width:0; min-height:0; padding:.04rem .1rem .2rem; background:transparent;
+  font-size:.66rem; color:#475569;
+}
+.rb-arena-detail-actions .rb-arena-stepper-value { min-height:2.75rem; }
+.rb-arena-detail-actions .rb-arena-stepper-value input { width:6.5rem; font-size:.84rem; }
+.rb-arena-stepper-value input:focus-visible { outline:2px solid #0284c7; outline-offset:0; border-radius:4px; }
+@media(max-width:600px) {
+  .rb-arena-card-actions .rb-arena-stepper-value input {width:4.15rem;}
+  .rb-arena-detail-actions .rb-arena-detail-add {min-width:9rem;}
+}
