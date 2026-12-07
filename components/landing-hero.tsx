@@ -27,7 +27,6 @@ export function CatalogButton() {
     </Link>
   );
 }
-const casePackaging = { fr: "Conditionnement en cartons", en: "Packed by the carton", de: "Verpackung in Kartons", ru: "Фасовка коробами", ar: "تعبئة في صناديق" };
 
 export function LandingHero({ welcome = false, preview = false, showcase = false }: { welcome?: boolean; preview?: boolean; showcase?: boolean }) {
   const { t, locale } = useI18n();
@@ -52,7 +51,7 @@ export function LandingHero({ welcome = false, preview = false, showcase = false
             <Link className="rb-captain-secondary rb-catalog-glow" href={showcase ? "#catalog" : "/live"}>{hero.secondary}<ArrowUpRight size={20}/></Link>
           </div>
         </div>
-        <div className="rb-captain-trust">{(showcase ? [hero.trust[1], c.fish, casePackaging[locale]] : hero.trust).map((label,index)=>{const Icon=(showcase ? [Thermometer,Fish,Package] : [Truck,Thermometer,Fish,Package])[index];return <div key={label}><Icon size={22} aria-hidden="true"/><span>{label}</span></div>})}</div>
+        <div className="rb-captain-trust">{hero.trust.map((label,index)=>{const Icon=[Truck,Thermometer,Fish,Package][index];return <div key={label}><Icon size={22} aria-hidden="true"/><span>{label}</span></div>})}</div>
       </section>
       {!welcome && (
         <>
