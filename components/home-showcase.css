@@ -1,25 +1,41 @@
 .rb-home-showcase .rb-captain-hero {
-  min-height: clamp(450px, 42vw, 620px);
-  gap: 30px;
-  padding-inline: max(28px, calc((100% - 1220px) / 2));
+  min-height: clamp(590px, 56vw, 760px);
+  gap: clamp(22px, 3.2vw, 44px);
+  padding-inline: max(24px, calc((100% - 1220px) / 2));
 }
 .rb-home-showcase .rb-captain-hero:after {
-  background: linear-gradient(90deg, #07192df5 0%, #091b30c7 37%, #091b3030 82%), linear-gradient(0deg,#07192d65,transparent 60%);
+  background: linear-gradient(90deg, transparent 26%, #07192d12 42%, #07192dba 59%, #07192de8 100%);
 }
 .rb-home-showcase .rb-captain-hero .rb-ocean-action {
-  width: min(100%, 560px);
-  margin: 0;
+  width: 48%;
+  max-width: 590px;
+  margin: 0 0 0 auto;
 }
 .rb-home-showcase .rb-captain-hero .rb-ocean-action h1 {
-  max-width: 17ch;
-  font-size: clamp(34px, 4vw, 62px);
-  text-wrap: initial;
+  font-size: clamp(32px, 3.65vw, 58px);
+  text-wrap: pretty;
 }
+.rb-home-showcase .rb-captain-ctas .rb-catalog-glow {
+  background: transparent;
+  border-color: #b6e4ffb8;
+  box-shadow: none;
+  border-radius: 6px;
+}
+.rb-home-showcase .rb-captain-ctas .rb-catalog-glow:hover { background: #d3efff20; box-shadow: none; }
+.rb-home-showcase .rb-captain-ctas .rb-catalog-glow:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .rb-home-showcase .rb-captain-trust {
-  max-width: 710px;
+  width: 100%;
   grid-template-columns: repeat(3,minmax(0,1fr));
 }
-.rb-home-showcase .rb-captain-trust > div { min-height: 60px; padding: 11px 14px; }
+.rb-home-showcase .rb-captain-trust > div { min-height: 64px; padding: 12px 16px; }
+@media (max-width: 720px) {
+  .rb-home-showcase .rb-captain-hero { padding: clamp(185px,54vw,355px) 20px 24px; min-height: 0; gap: 16px; background: #07192d; }
+  .rb-home-showcase .rb-captain-hero .rb-ocean-image { height: clamp(205px,60vw,390px) !important; object-position: 34% 27%; }
+  .rb-home-showcase .rb-captain-hero:after { background: linear-gradient(180deg,transparent 58%,#07192d 100%); height: clamp(205px,60vw,390px); }
+  .rb-home-showcase .rb-captain-hero .rb-ocean-action { width: 100%; max-width: none; margin: 0; }
+  .rb-home-showcase .rb-captain-hero .rb-ocean-action h1 { font-size: clamp(30px,8vw,42px); }
+  .rb-home-showcase .rb-captain-trust { display: none; }
+}
 .rb-home-showcase .rb-showcase-groups { margin-top: 30px; margin-bottom: 20px; }
 .rb-home-showcase .rb-showcase-groups a { border-radius: 12px; }
 .rb-home-showcase .rb-showcase-groups img { height: clamp(78px,11vw,139px); object-fit: cover; }
@@ -42,10 +58,6 @@
 .rb-home-showcase .rb-showcase-waiting h3 { font-size: clamp(19px,2vw,26px); margin: 24px 0 14px; font-weight: 700; }
 @media (max-width: 900px) { .rb-home-showcase .rb-home-curation ul { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 600px) {
-  .rb-home-showcase .rb-captain-hero { padding: 120px 18px 22px; min-height: 0; gap: 16px; }
-  .rb-home-showcase .rb-captain-hero:after { background: linear-gradient(180deg,#07192d26,#07192dbf 150px,#07192df9 100%); }
-  .rb-home-showcase .rb-captain-hero .rb-ocean-image { object-position: 40% center; }
-  .rb-home-showcase .rb-captain-trust { display: none; }
   .rb-home-showcase .rb-home-curation ul { grid-template-columns: 1fr; }
   .rb-home-showcase .rb-home-curation-inner { padding: 14px 15px 20px; }
   .rb-home-showcase .rb-showcase-groups { margin-top: 18px; margin-bottom: 10px; }
