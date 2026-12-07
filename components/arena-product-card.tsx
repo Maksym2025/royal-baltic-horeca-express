@@ -9,9 +9,9 @@ import { useI18n } from "./i18n-provider";
 import { shopCopy } from "./shop-copy";
 import { CatalogCardAvailability, CatalogCardPrice, CatalogPhoto, CatalogPhotoBadge, CatalogStepper, CatalogStorageChips, cartonWeightLabel, productCollectionLabel } from "./catalog-card-facts";
 
-export function ArenaProductCard({ product, title, current, ready, locked, change, row = false }: {
+export function ArenaProductCard({ product, title, current, ready, locked, change, row = false, displayOnly = false }: {
   product: LiveProduct; title: string; current: number; ready: boolean; locked: boolean;
-  change: (product: LiveProduct, delta: number) => void; row?: boolean;
+  change: (product: LiveProduct, delta: number) => void; row?: boolean; displayOnly?: boolean;
 }) {
   const { locale, t } = useI18n();
   const c = shopCopy[locale];
@@ -38,10 +38,10 @@ export function ArenaProductCard({ product, title, current, ready, locked, chang
         </div>
         <div className="rb-arena-card-meta">
           {weight && <span><Package size={14} aria-hidden="true" />{weight} · {t("perPack")}</span>}
-          <CatalogCardAvailability product={product} />
+          {available && <CatalogCardAvailability product={product} />}
         </div>
         <CatalogCardPrice product={product} />
-        <div className="rb-arena-card-actions">
+        {!displayOnly && (available || current > 0) && <div className="rb-arena-card-actions">
           {current > 0
             ? <CatalogStepper boxes={current} onChange={(n) => change(product, n-current)} min={0} max={max} weight={product.unitWeight} disabled={!ready || locked} title={title} />
             : <CatalogStepper boxes={boxes} onChange={setSelected} max={max} weight={product.unitWeight} disabled={disabled} title={title} />}
@@ -49,7 +49,7 @@ export function ArenaProductCard({ product, title, current, ready, locked, chang
             <ShoppingBag size={15} aria-hidden="true" />
             {available ? c.add : t("out")}
           </button>}
-        </div>
+        </div>}
       </div>
     </article>
   );

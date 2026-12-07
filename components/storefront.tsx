@@ -19,17 +19,20 @@ import {
   productStorage,
 } from "@/lib/product-storage";
 import { useI18n } from "./i18n-provider";
+import { HomeCollection, HomeGroups, showcaseCopy, useHomeCollections } from "./home-collections";
 import { shopCopy } from "./shop-copy";
 export function Storefront({
   featured = false,
   basket = false,
   selection,
   anchor,
+  showcase = false,
 }: {
   featured?: boolean;
   basket?: boolean;
   selection?: string[];
   anchor?: string;
+  showcase?: boolean;
 }) {
   const { t, locale } = useI18n();
   const c = shopCopy[locale];
@@ -53,6 +56,8 @@ export function Storefront({
   const toolbar = catalogToolbarCopy[locale];
   const [sort, setSort] = useState("name");
   const [notice, setNotice] = useState("");
+  const blocks = useHomeCollections(showcase);
+  const Heading = showcase ? "h2" : "h1";
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/catalog", { cache: "no-store" });
@@ -135,19 +140,28 @@ export function Storefront({
   const lines = products.filter((p) => (cart[p.id] || 0) > 0);
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const net = lines.reduce((n, p) => n + p.priceNetto * cart[p.id], 0);
+  const availableItems = showcase ? shown.filter(catalogAvailable) : shown;
+  const waitingItems = showcase ? shown.filter(p => !catalogAvailable(p)) : [];
+  const gridClass = view === "quick" && !featured && !basket ? "rb-shop-grid rb-quick-list" : "rb-shop-grid";
+  const cards = (items: LiveProduct[]) => <div className={gridClass}>
+    {items.map(p => <ArenaProductCard key={p.id} product={p} title={title(p)} current={cart[p.id] || 0}
+      ready={ready} locked={locked} change={change} row={view === "quick" && !featured && !basket} displayOnly={showcase} />)}
+  </div>;
   return (
+    <>
+    {showcase && <><HomeCollection slug="weekly" products={products} blocks={blocks} /><HomeGroups /></>}
     <section id={anchor} className={`rb-store${featured ? " rb-store-featured" : ""}`}>
       {!featured && (
         <>
           <div className="rb-section-heading">
             <div>
               <p className="rb-eyebrow">ROYAL BALTIC · HORECA EXPRESS</p>
-              <h1>{t(basket ? "cart" : "catalog")}</h1>
+              <Heading>{t(basket ? "cart" : "catalog")}</Heading>
             </div>
-            <Link href={basket ? "/live" : "/cart"} className="rb-secondary">
+            {!showcase && <Link href={basket ? "/live" : "/cart"} className="rb-secondary">
               <ShoppingBag size={20} />
               {basket ? c.continue : c.viewCart} · {count}
-            </Link>
+            </Link>}
           </div>
           <div className="rb-store-usps">
             <span>
@@ -195,7 +209,7 @@ export function Storefront({
           {t("clear")}
         </button>
       )}
-      {locked && (
+      {!showcase && locked && (
         <p className="rb-warning" role="status">
           {t("orderLocked")} <Link href="/checkout">{c.checkout}</Link>
         </p>
@@ -223,12 +237,13 @@ export function Storefront({
           </button>
         </div>
       ) : (
-        <div className={view === "quick" && !featured && !basket ? "rb-shop-grid rb-quick-list" : "rb-shop-grid"}>
-          {shown.map((p) => (
-            <ArenaProductCard key={p.id} product={p} title={title(p)} current={cart[p.id] || 0}
-              ready={ready} locked={locked} change={change} row={view === "quick" && !featured && !basket} />
-          ))}
-        </div>
+        <>
+          {availableItems.length > 0 && cards(availableItems)}
+          {waitingItems.length > 0 && <section className="rb-showcase-waiting" aria-labelledby="waiting-products">
+            <h3 id="waiting-products">{showcaseCopy[locale].waiting}</h3>
+            {cards(waitingItems)}
+          </section>}
+        </>
       )}
       {!loading && !error && !shown.length && (
         <p className="rb-empty">
@@ -237,7 +252,7 @@ export function Storefront({
           )}
         </p>
       )}
-      {!featured && count > 0 && (
+      {!showcase && !featured && count > 0 && (
         <aside className="rb-shop-basket" aria-label={t("cart")}>
           <div>
             <ShoppingBag size={22} />
@@ -254,6 +269,8 @@ export function Storefront({
         </aside>
       )}
     </section>
+    {showcase && <HomeCollection slug="chef" products={products} blocks={blocks} />}
+    </>
   );
 }
 

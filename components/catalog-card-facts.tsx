@@ -63,7 +63,11 @@ export function CatalogPhoto({ src, title, size = "card" }: { src?: string | nul
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   if (!src || failedSrc === src)
     return <span className="rb-arena-no-image" aria-hidden="true"><Fish size={size === "detail" ? 64 : size === "thumb" ? 25 : 42} /></span>;
-  return <Image src={src} alt={size === "thumb" ? "" : title} width={size === "thumb" ? 96 : size === "detail" ? 800 : 640} height={size === "thumb" ? 80 : size === "detail" ? 800 : 480} loading={size === "detail" ? "eager" : "lazy"} onError={() => setFailedSrc(src)} unoptimized />;
+  // Same approved photo, served as a stable JPEG for the SKU whose WebP
+  // appeared corrupted in the owner's browser. New CRM photos still win.
+  const displaySrc = src === "/api/catalog/images/372f4051-de22-4b02-8d5a-31ce877d1657"
+    ? "/images/salmon-heads-display.jpg" : src;
+  return <Image src={displaySrc} alt={size === "thumb" ? "" : title} width={size === "thumb" ? 96 : size === "detail" ? 800 : 640} height={size === "thumb" ? 80 : size === "detail" ? 800 : 480} loading={size === "detail" ? "eager" : "lazy"} onError={() => setFailedSrc(src)} unoptimized />;
 }
 
 export function CatalogPhotoBadge({ product }: { product: Pick<LiveProduct, "stockStatus" | "stock"> }) {
