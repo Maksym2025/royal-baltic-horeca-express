@@ -62,3 +62,48 @@
 .rb-chef-method{list-style:none;padding:0}.rb-chef-method li{overflow:hidden;border-bottom:1px solid #c9d6d6;padding-bottom:20px}
 .rb-chef-method img{width:100%;aspect-ratio:1.8;object-fit:cover;border-radius:10px}.rb-chef-method li>div{display:flex;align-items:baseline;gap:16px;margin-top:12px}.rb-chef-method b{font:28px Georgia,serif;color:#176762}
 @media(max-width:700px){.rb-recipe-grid article:only-child:has(>img){grid-template-columns:1fr}.rb-recipe-grid article:only-child>img{height:auto}}
+
+.rb-delivery-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin: 0 0 1rem;
+  padding: .8rem 1rem;
+  background: #edf5f4;
+  border: 1px solid #a9c5c3;
+  border-radius: .65rem;
+  color: #123b44;
+}
+.rb-delivery-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 650;
+}
+.rb-delivery-select select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: .35rem .65rem;
+  background: white;
+  border: 1px solid #698e92;
+  border-radius: .4rem;
+  color: inherit;
+}
+.rb-delivery-banner :is(a, select):focus-visible {
+  outline: 2px solid #123b44;
+  outline-offset: 3px;
+}
+.rb-delivery-banner p {
+  margin: 0;
+  flex: 1 1 18rem;
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.rb-delivery-banner a {
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}

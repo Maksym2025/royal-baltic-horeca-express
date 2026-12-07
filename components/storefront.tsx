@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useState, useCallback, useSyncExternalStore } from "react";
 import { kilograms } from "@/lib/cart-math";
+import { catalogAvailability, catalogAvailable } from "@/lib/catalog-presentation";
 import Link from "next/link";
 import Image from "next/image";
+import { DeliveryCountryBanner } from "./delivery-country-banner";
 import {
   Plus,
   Minus,
   Search,
   ShoppingBag,
-  Truck,
   Package,
   Fish,
   Snowflake,
@@ -130,7 +131,7 @@ export function Storefront({
         .toLocaleLowerCase(locale)
         .includes(query.trim().toLocaleLowerCase(locale)),
   );
-  filtered.sort((a,b) => Number(b.stock > 0) - Number(a.stock > 0) || (sort === "price" ? a.priceNetto-b.priceNetto : title(a).localeCompare(title(b),locale)));
+  filtered.sort((a,b) => Number(catalogAvailable(b)) - Number(catalogAvailable(a)) || (sort === "price" ? a.priceNetto-b.priceNetto : title(a).localeCompare(title(b),locale)));
   const shown = featured ? filtered.slice(0, 4) : filtered;
   const lines = products.filter((p) => (cart[p.id] || 0) > 0);
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
@@ -149,11 +150,8 @@ export function Storefront({
               {basket ? c.continue : c.viewCart} · {count}
             </Link>
           </div>
+          {!basket && <DeliveryCountryBanner />}
           <div className="rb-store-usps">
-            <span>
-              <Truck size={20} />
-              {c.delivery}
-            </span>
             <span>
               <Package size={20} />
               {c.boxes}
@@ -313,8 +311,8 @@ export function Storefront({
                     </span>
                   </div>
                   <small>{p.packageType} · {t("perPack")}{p.priceNetto>0 && kilograms(p.unitWeight) !== null && <> · {money(p.priceNetto / kilograms(p.unitWeight)!)}/kg</>}</small>
-                  <p className={"rb-shop-availability"+(p.stock<=0?" rb-stock-empty":"")}>
-                    {t(p.stock === 0 ? "out" : p.stock < 6 ? "low" : "stock")}
+                  <p className={"rb-shop-availability"+(!catalogAvailable(p)?" rb-stock-empty":"")}>
+                    {t(catalogAvailability(p))}
                   </p>
                   {qty > 0 ? (
                     <div className="rb-shop-in-basket">
