@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { ApiError, database } from "./db";
 import { readBody } from "./http";
+import { readAdminDashboard } from "./admin-dashboard";
 import { transitions, type OrderStatus } from "@/lib/order-status";
 
 const text = z.string().trim().max(1000);
@@ -81,24 +82,9 @@ const slotSchema = z
   );
 
 export async function adminRead(resource: string, url: URL) {
+  if (resource === "dashboard") return readAdminDashboard(url);
   const db = database();
   switch (resource) {
-    case "dashboard": {
-      const result = await db.execute(sql`SELECT
-    (SELECT count(*) FROM orders WHERE created_at >= (date_trunc('day',now() AT TIME ZONE 'Europe/Berlin') AT TIME ZONE 'Europe/Berlin')) AS "ordersToday",
-    (SELECT count(*) FROM orders WHERE created_at >= (date_trunc('week',now() AT TIME ZONE 'Europe/Berlin') AT TIME ZONE 'Europe/Berlin')) AS "ordersWeek",
-    (SELECT coalesce(sum(total_amount_netto),0) FROM orders WHERE status <> 'cancelled') AS "netSales",
-    (SELECT count(*) FROM orders WHERE status = 'pending') AS "pendingOrders",
-    (SELECT count(*) FROM products WHERE active AND stock < 6) AS "lowStock",
-    (SELECT count(*) FROM restaurants WHERE verified AND approval_status='APPROVED') AS "activeCustomers"`);
-      const recent = await db
-        .select({ order: orders, company: restaurants.name })
-        .from(orders)
-        .innerJoin(restaurants, eq(orders.restaurantId, restaurants.id))
-        .orderBy(desc(orders.createdAt))
-        .limit(10);
-      return { stats: result.rows[0], recent };
-    }
     case "products":
       return db.select().from(products).orderBy(products.title);
     case "categories":
