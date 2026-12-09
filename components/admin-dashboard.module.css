@@ -4,6 +4,7 @@
   --dash-line: #d7e3e7;
   --dash-paper: #fff;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   color: var(--dash-ink);
   color-scheme: light;
@@ -39,6 +40,7 @@
 .metric dt { color: var(--dash-muted); font-size: .84rem; }
 .metric dd { margin: 0; color: var(--dash-ink); font-size: clamp(1.25rem, 2.4vw, 1.85rem); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .metric dd.note { color: var(--dash-muted); font-size: .73rem; font-weight: 400; line-height: 1.4; }
+.dashboard > section { min-width: 0; }
 .table, .empty { border: 1px solid var(--dash-line); border-radius: 14px; background: var(--dash-paper); }
 .table { max-width: 100%; overflow-x: auto; }
 .table:focus-visible { outline: 2px solid #166661; outline-offset: 3px; }
