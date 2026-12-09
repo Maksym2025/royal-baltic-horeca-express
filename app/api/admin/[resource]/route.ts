@@ -8,9 +8,12 @@ type Context = { params: Promise<{ resource: string }> };
 export async function GET(req: Request, { params }: Context) {
   try {
     await requireAdmin(req);
-    if(coreEnabled()&&["orders","products","payments"].includes((await params).resource))throw new ApiError(409,"Manage commerce records in Commerce Core.");
+    const { resource } = await params;
+    if (coreEnabled() && ["dashboard", "orders", "products", "payments"].includes(resource)) {
+      throw new ApiError(409, "Manage commerce records in Commerce Core.");
+    }
     return privateJson(
-      await adminRead((await params).resource, new URL(req.url)),
+      await adminRead(resource, new URL(req.url)),
     );
   } catch (e) {
     return apiError(e);

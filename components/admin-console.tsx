@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import {
   apiJson,
+  HttpError,
   type LiveProduct,
   type LiveCategory,
   type LiveCompany,
@@ -24,6 +25,9 @@ import {
   type LiveOrder,
   type CatalogImage,
 } from "@/lib/live-api";
+import { DashboardView } from "./admin-dashboard";
+import dashboardStyles from "./admin-dashboard.module.css";
+import { dashboardRanges, type DashboardData, type DashboardRange } from "@/lib/admin-dashboard";
 import { statusLabels, transitions } from "@/lib/order-status";
 import { locales, languageNames } from "@/lib/i18n/dictionaries";
 
@@ -51,18 +55,6 @@ type AdminOrder = {
   items: LiveOrder["items"];
   payments: { status: string; amount: number }[];
 };
-type Dashboard = {
-  stats: Record<
-    | "ordersToday"
-    | "ordersWeek"
-    | "netSales"
-    | "pendingOrders"
-    | "lowStock"
-    | "activeCustomers",
-    string
-  >;
-  recent: { order: LiveOrder; company: string }[];
-};
 type Configuration = {
   currency: string;
   timezone: string;
@@ -87,6 +79,7 @@ async function write(resource: Tab, body: unknown, creating = false) {
 export function AdminConsole() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [revision, setRevision] = useState(0);
+  const [days, setDays] = useState<DashboardRange>("30");
   return (
     <main className="rb-admin" dir="ltr">
       <aside className="rb-admin-nav">
@@ -97,6 +90,7 @@ export function AdminConsole() {
             <button
               key={id}
               className={tab === id ? "active" : ""}
+              aria-current={tab === id ? "page" : undefined}
               onClick={() => setTab(id)}
             >
               <Icon size={18} />
@@ -124,23 +118,37 @@ export function AdminConsole() {
             Refresh
           </button>
         </header>
-        <AdminResource key={`${tab}-${revision}`} tab={tab} />
+        {tab === "dashboard" && (
+          <div className={dashboardStyles.filter}>
+            <label htmlFor="rb-admin-period">Period</label>
+            <select id="rb-admin-period" value={days} onChange={(e) => setDays(e.target.value as DashboardRange)}>
+              {dashboardRanges.map((range) => <option key={range} value={range}>Last {range} days</option>)}
+            </select>
+          </div>
+        )}
+        <AdminResource key={`${tab}-${revision}-${days}`} tab={tab} days={days} />
       </section>
     </main>
   );
 }
-function AdminResource({ tab }: { tab: Tab }) {
+function AdminResource({ tab, days }: { tab: Tab; days: DashboardRange }) {
   const [data, setData] = useState<unknown>(null);
   const [error, setError] = useState("");
+  const [dashboardInCrm, setDashboardInCrm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const load = useCallback(async () => {
     try {
-      setData(await apiJson(`/api/admin/${tab}`));
+      setError("");
+      setData(await apiJson(tab === "dashboard" ? `/api/admin/dashboard?days=${days}` : `/api/admin/${tab}`));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to load.");
+      if (tab === "dashboard" && e instanceof HttpError && e.status === 409) {
+        setDashboardInCrm(true);
+      } else {
+        setError(e instanceof Error ? e.message : "Unable to load.");
+      }
     }
-  }, [tab]);
+  }, [tab, days]);
   // Async API synchronization; no synchronous derived-state updates.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -162,6 +170,7 @@ function AdminResource({ tab }: { tab: Tab }) {
       setBusy(false);
     }
   }
+  if (dashboardInCrm) return <p className="rb-state">This store uses Commerce Core. <a className="underline" href="https://royalbaltic.trade/dashboard">Open Royal Baltic CRM</a> for staff reporting.</p>;
   if (!data)
     return (
       <div className="rb-state">
@@ -181,7 +190,7 @@ function AdminResource({ tab }: { tab: Tab }) {
         </p>
       )}
       {tab === "dashboard" ? (
-        <DashboardView data={data as Dashboard} />
+        <DashboardView data={data as DashboardData} />
       ) : tab === "products" ? (
         <ProductManager
           products={data as LiveProduct[]}
@@ -211,58 +220,6 @@ function AdminResource({ tab }: { tab: Tab }) {
   );
 }
 type Save = (body: unknown, creating?: boolean) => Promise<boolean>;
-function DashboardView({ data }: { data: Dashboard }) {
-  const labels = {
-    ordersToday: "Orders today",
-    ordersWeek: "Orders this week",
-    netSales: "Net sales · all time, excluding cancelled",
-    pendingOrders: "New orders",
-    lowStock: "Active products below 6 units",
-    activeCustomers: "Approved B2B customers",
-  };
-  return (
-    <>
-      <div className="rb-metrics">
-        {Object.entries(data.stats).map(([key, value]) => (
-          <div key={key}>
-            <span>{labels[key as keyof typeof labels]}</span>
-            <strong>
-              {key === "netSales"
-                ? money(Number(value))
-                : Number(value).toLocaleString("en-GB")}
-            </strong>
-          </div>
-        ))}
-      </div>
-      <h2>Recent orders</h2>
-      <div className="rb-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Order</th>
-              <th>Company</th>
-              <th>Date</th>
-              <th>Status</th>
-              <th>Net</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.recent.map(({ order: o, company }) => (
-              <tr key={o.id}>
-                <td>{o.id.slice(0, 8)}</td>
-                <td>{company}</td>
-                <td>{date(o.createdAt)}</td>
-                <td>{statusLabels[o.status]}</td>
-                <td>{money(o.totalAmountNetto)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!data.recent.length && <p className="rb-empty">No orders recorded.</p>}
-      </div>
-    </>
-  );
-}
 function productBody(p: LiveProduct) {
   return {
     id: p.id,
