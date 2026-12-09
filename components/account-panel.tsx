@@ -8,8 +8,10 @@ import styles from "./b2b-cabinet.module.css";
 export function AccountPanel({
   company,
   onSave,
+  editable,
 }: {
   company: LiveCompany;
+  editable: boolean;
   onSave: (company: LiveCompany) => void;
 }) {
   const { t, locale } = useI18n();
@@ -24,6 +26,7 @@ export function AccountPanel({
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!editable) return;
     setBusy(true);
     setNotice("");
     const body = Object.fromEntries(new FormData(e.currentTarget));
@@ -77,7 +80,22 @@ export function AccountPanel({
           <p className={styles.muted}>{t("legalNote")}</p>
         </section>
 
-        <form className={`${styles.card} ${styles.form}`} onSubmit={save} aria-busy={busy}>
+        {!editable ? (
+          <section className={styles.card}>
+            <div className={styles.cardHeading}>
+              <span className={styles.icon} aria-hidden="true"><ContactRound size={20} /></span>
+              <h2>{t("company")}</h2>
+            </div>
+            <dl className={styles.data}>
+              <div><dt>{t("contactPerson")}</dt><dd>{company.contactPerson || "—"}</dd></div>
+              <div><dt>{t("email")}</dt><dd dir="ltr">{company.email}</dd></div>
+              <div><dt>{t("phone")}</dt><dd dir="ltr">{company.phone || "—"}</dd></div>
+              <div><dt id="delivery">{t("delivery")}</dt><dd>{company.address}</dd></div>
+              <div><dt id="billing">{t("billingAddress")}</dt><dd>{company.billingAddress || company.address}</dd></div>
+            </dl>
+            <p className={styles.muted}>{t("contactSupport")}</p>
+          </section>
+        ) : <form className={`${styles.card} ${styles.form}`} onSubmit={save} aria-busy={busy}>
           <section className={styles.section}>
             <div className={styles.cardHeading}>
               <span className={styles.icon} aria-hidden="true"><ContactRound size={20} /></span>
@@ -122,7 +140,7 @@ export function AccountPanel({
             </button>
             {notice && <p role="status">{notice}</p>}
           </div>
-        </form>
+        </form>}
       </div>
     </section>
   );
