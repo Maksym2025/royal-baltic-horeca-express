@@ -31,3 +31,19 @@ This is not a production launch, a migration of identity records or a commercial
 sync. Tests are synthetic. Run
 `node --test tests/public-catalog-projection.test.mjs`; to also run SQL invariants,
 point `HORECA_PROJECTION_TEST_PGLITE_MODULE` at a locally installed PGlite module.
+
+## Closed-store isolation
+
+Selecting the projection enables a default-deny request boundary for the
+storefront. Public catalog and product detail reads, static assets and legal
+documents stay available. Better Auth's client session check receives an
+anonymous result locally; it is not forwarded to the identity database.
+Checkout, account, the admin UI, stock, price, support, content and all other
+API handlers are disabled in this mode. This prevents a second request from
+the storefront from querying legacy Neon alongside the isolated catalog read.
+
+This is an empty-start cutover, not a transfer or deletion of test records.
+Re-introduce registration, commercial offers and checkout separately, after
+their own acceptance, without copying privileged CRM data into the storefront.
+The current production guard is retained; prove the actual branch-scoped
+Supabase TLS login and publication flow on Preview before any live switch.
