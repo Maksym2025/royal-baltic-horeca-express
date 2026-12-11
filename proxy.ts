@@ -1,9 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { paymentSandboxBranchContext, paymentSandboxEnabled, paymentSandboxPath, allowedPaymentSandboxRequest } from "./lib/payment-sandbox-gate";
 import { isolatedShowcase, isolatedStorefrontRoute } from "./lib/isolated-storefront";
 
 export function proxy(request: NextRequest) {
-  if (!isolatedShowcase(process.env.HORECA_PUBLIC_CATALOG_SOURCE, process.env.VERCEL_ENV)) return NextResponse.next();
-  const result = isolatedStorefrontRoute(request.nextUrl.pathname, request.method);
+  const sandboxBranch = paymentSandboxBranchContext();
+  const path = request.nextUrl.pathname;
+  if (paymentSandboxPath(path) && paymentSandboxEnabled() && allowedPaymentSandboxRequest(path, request.method)) return NextResponse.next();
+  if (!sandboxBranch && !paymentSandboxPath(path) && !isolatedShowcase(process.env.HORECA_PUBLIC_CATALOG_SOURCE, process.env.VERCEL_ENV)) return NextResponse.next();
+  const result = sandboxBranch && (path === "/api/catalog" || path === "/" || path === "/live" || path.startsWith("/products/"))
+    ? "closed" : isolatedStorefrontRoute(path, request.method);
   if (result === "allow") return NextResponse.next();
   const headers = { "Cache-Control": "no-store" };
   if (result === "anonymous") return NextResponse.json(null, { headers });

@@ -1,10 +1,20 @@
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "@/db/schema";
-export function database() {
+import { paymentSandboxBranchContext } from "@/lib/payment-sandbox-gate";
+function configuredDatabase(connectionString: string) {
+  return drizzle(neon(connectionString), { schema });
+}
+const closedSandboxDB = drizzle.mock({ schema });
+export function database(): ReturnType<typeof configuredDatabase> {
+  // Next collects legacy route exports at build time. Keep that initialization
+  // network-inert on this branch, even if a legacy URL was inherited.
+  if (paymentSandboxBranchContext()) {
+    return closedSandboxDB as unknown as ReturnType<typeof configuredDatabase>;
+  }
   if (!process.env.DATABASE_URL)
     throw new ApiError(503, "Database connection is not configured.");
-  return drizzle(neon(process.env.DATABASE_URL), { schema });
+  return configuredDatabase(process.env.DATABASE_URL);
 }
 export class ApiError extends Error {
   constructor(
