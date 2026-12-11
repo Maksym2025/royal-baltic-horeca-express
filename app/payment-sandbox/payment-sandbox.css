@@ -1,0 +1,152 @@
+.rb-sandbox {
+  --p5-ink: var(--market-navy, #12394a);
+  --p5-action: var(--market-teal, #0c716d);
+  --p5-border: #d3dedc;
+  --p5-muted: #526a71;
+  width: min(1120px, calc(100% - 64px));
+  margin-inline: auto;
+  padding-block: 36px 68px;
+  color: var(--p5-ink);
+  color-scheme: light;
+}
+.rb-sandbox-heading { margin-block-end: 28px; }
+.rb-sandbox-heading h1 {
+  margin-block: 8px;
+  font-size: clamp(32px, 4vw, 46px);
+  letter-spacing: -.025em;
+  line-height: 1.08;
+}
+.rb-sandbox-heading p { max-width: 62ch; }
+.rb-sandbox-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27px;
+  border-radius: 999px;
+  padding: 3px 11px;
+  background: #e8f4f1;
+  color: #15514f;
+  font-size: .79rem;
+  font-weight: 700;
+}
+.rb-sandbox-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  align-items: start;
+  gap: 20px;
+}
+.rb-sandbox-flow { display: grid; min-width: 0; gap: 20px; }
+.rb-sandbox-panel {
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--p5-border);
+  border-radius: 14px;
+  background: #fff;
+}
+.rb-sandbox-panel h2, .rb-sandbox-panel legend {
+  margin: 0 0 12px;
+  color: var(--p5-ink);
+  font-size: 19px;
+  font-weight: 700;
+}
+.rb-sandbox-panel legend { padding-inline: 5px; margin-inline-start: -5px; }
+.rb-sandbox-products, .rb-sandbox-lines { list-style: none; padding: 0; margin: 0; }
+.rb-sandbox-products li, .rb-sandbox-lines li, .rb-sandbox-costs > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rb-sandbox-products li, .rb-sandbox-lines li { padding-block: 12px; }
+.rb-sandbox-products li + li, .rb-sandbox-lines li + li { border-top: 1px solid var(--p5-border); }
+.rb-sandbox-product-text { min-width: 0; overflow-wrap: anywhere; }
+.rb-sandbox-product-text h3 { margin: 0 0 3px; font-size: 16px; font-weight: 700; }
+.rb-sandbox-product-text p, .rb-sandbox-muted { font-size: .9rem; }
+.rb-sandbox-muted { color: var(--p5-muted); }
+.rb-sandbox-btn, .rb-sandbox-stepper button, .rb-sandbox-textbtn {
+  min-height: 44px;
+  border: 1px solid var(--p5-border);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--p5-ink);
+  font: inherit;
+  font-weight: 650;
+}
+.rb-sandbox-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
+.rb-sandbox-btn:not(:disabled):hover, .rb-sandbox-stepper button:not(:disabled):hover { background: #edf5f2; }
+.rb-sandbox :is(button, input, a):focus-visible {
+  outline: 2px solid var(--p5-action);
+  outline-offset: 3px;
+}
+.rb-sandbox-count { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.rb-sandbox-stepper { display: flex; align-items: center; }
+.rb-sandbox-stepper button { width: 44px; padding: 0; display: grid; place-items: center; }
+.rb-sandbox-stepper output { min-width: 2.2ch; padding-inline: 7px; text-align: center; font-variant-numeric: tabular-nums; }
+.rb-sandbox-textbtn { border-color: transparent; padding-inline: 7px; text-decoration: underline; text-underline-offset: .2em; }
+.rb-sandbox-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-block-start: 16px; }
+.rb-sandbox-fields label { display: grid; gap: 5px; font-size: .94rem; font-weight: 650; }
+.rb-sandbox-address { grid-column: 1 / -1; }
+.rb-sandbox-fields input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #879da1;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--p5-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  caret-color: var(--p5-action);
+}
+.rb-sandbox-delivery {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  padding-block: 5px;
+  cursor: pointer;
+}
+.rb-sandbox-delivery + .rb-sandbox-delivery { border-top: 1px solid var(--p5-border); }
+.rb-sandbox-delivery input { accent-color: var(--p5-action); }
+.rb-sandbox-delivery strong, .rb-sandbox-lines strong, .rb-sandbox-costs dd { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rb-sandbox-order { position: sticky; inset-block-start: 116px; }
+.rb-sandbox-order h2 { display: flex; align-items: center; gap: 8px; }
+.rb-sandbox-order .rb-sandbox-primary { width: 100%; margin-top: 14px; }
+.rb-sandbox-btn.rb-sandbox-primary { border-color: var(--p5-action); background: var(--p5-action); color: #fff; }
+.rb-sandbox-btn.rb-sandbox-primary:not(:disabled):hover { background: #095b58; }
+.rb-sandbox-lines small { display: block; color: var(--p5-muted); }
+.rb-sandbox-costs { margin-block: 12px; }
+.rb-sandbox-costs > div { padding-block: 6px; }
+.rb-sandbox-costs dd { margin: 0; text-align: end; }
+.rb-sandbox-costs .rb-sandbox-total { border-top: 1px solid var(--p5-border); font-weight: 700; }
+.rb-sandbox-error { margin-block-start: 11px; color: #9c2a21; font-size: .92rem; }
+.rb-sandbox-state { display: grid; gap: 12px; justify-items: start; }
+.rb-sandbox-result { max-width: 680px; }
+.rb-sandbox-return { margin: 0 0 12px; padding: 9px 11px; border-radius: 7px; background: #f1f5f4; }
+.rb-sandbox-costs .rb-sandbox-ref { overflow-wrap: anywhere; white-space: normal; }
+.rb-sandbox-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-block-start: 16px; }
+@media (max-width: 840px) {
+  .rb-sandbox { width: min(650px, calc(100% - 32px)); padding-block: 24px 44px; }
+  .rb-sandbox-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .rb-sandbox-flow { gap: 14px; }
+  .rb-sandbox-order { position: static; }
+}
+@media (max-width: 480px) {
+  .rb-sandbox-panel { padding: 14px; }
+  .rb-sandbox-fields { grid-template-columns: minmax(0, 1fr); }
+  .rb-sandbox-products li { align-items: start; }
+  .rb-sandbox-count { flex-direction: column; align-items: end; gap: 3px; }
+  .rb-sandbox-textbtn { padding-inline: 5px; }
+  .rb-sandbox-result .rb-sandbox-costs > div:first-child { align-items: start; }
+  .rb-sandbox-actions .rb-sandbox-btn { max-width: 100%; flex: 1 1 100%; }
+}
