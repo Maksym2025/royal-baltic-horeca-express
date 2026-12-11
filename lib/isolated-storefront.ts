@@ -1,6 +1,6 @@
-/** Route allowlist for the closed showcase; leaving it off preserves the existing release. */
-export function isolatedShowcase(source: string | undefined) {
-  return source === "projection";
+/** Production stays a read-only showcase until the commerce provider is separately accepted. */
+export function isolatedShowcase(source: string | undefined, environment?: string) {
+  return environment === "production" || source === "projection";
 }
 
 const standalonePages = new Set(["/", "/legal", "/terms", "/privacy", "/cookies"]);

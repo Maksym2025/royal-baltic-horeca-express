@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isolatedShowcase, isolatedStorefrontRoute } from "./lib/isolated-storefront";
 
 export function proxy(request: NextRequest) {
-  if (!isolatedShowcase(process.env.HORECA_PUBLIC_CATALOG_SOURCE)) return NextResponse.next();
+  if (!isolatedShowcase(process.env.HORECA_PUBLIC_CATALOG_SOURCE, process.env.VERCEL_ENV)) return NextResponse.next();
   const result = isolatedStorefrontRoute(request.nextUrl.pathname, request.method);
   if (result === "allow") return NextResponse.next();
   const headers = { "Cache-Control": "no-store" };

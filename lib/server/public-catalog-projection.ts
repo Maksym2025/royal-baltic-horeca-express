@@ -59,17 +59,25 @@ export function parseCatalogProjection(row: { cards: unknown; validUntil: unknow
 
 export type CatalogSource = "legacy" | "projection";
 export function publicCatalogSource(value?: string, environment?: string): CatalogSource {
-  if (value === "projection" && environment !== "production") return value;
+  if (environment === "production") {
+    // A missing or misspelled setting must not select the CRM's legacy database.
+    if (!value || value === "projection") return "projection";
+    throw new Error("CATALOG_PROJECTION_CONFIG");
+  }
+  if (value === "projection") return value;
   if (!value || value === "legacy") return "legacy";
   throw new Error("CATALOG_PROJECTION_CONFIG");
 }
 
-export function catalogProjectionPoolConfig(connectionString?: string, projectRef?: string, ca?: string) {
+export function catalogProjectionPoolConfig(
+  connectionString?: string, projectRef?: string, ca?: string, production = false,
+) {
   if (!connectionString || !projectRef || !/^[a-z0-9]{20}$/.test(projectRef)) throw new Error("CATALOG_PROJECTION_CONFIG");
   const url = new URL(connectionString);
-  const direct = url.hostname === `db.${projectRef}.supabase.co` && url.port === "5432" && url.username === "horeca_catalog_reader";
+  const role = production ? "horeca_catalog_prod_reader" : "horeca_catalog_reader";
+  const direct = url.hostname === `db.${projectRef}.supabase.co` && url.port === "5432" && url.username === role;
   const pooled = /^[A-Za-z0-9-]+\.pooler\.supabase\.com$/.test(url.hostname)
-    && url.port === "6543" && url.username === `horeca_catalog_reader.${projectRef}`;
+    && url.port === "6543" && url.username === `${role}.${projectRef}`;
   if (!["postgres:", "postgresql:"].includes(url.protocol) || (!direct && !pooled)
       || url.pathname !== "/postgres" || !url.password || url.search || url.hash) {
     throw new Error("CATALOG_PROJECTION_CONFIG");
@@ -81,9 +89,9 @@ export function catalogProjectionPoolConfig(connectionString?: string, projectRe
 }
 
 export const catalogProjectionSelect = 'SELECT cards, valid_until AS "validUntil" FROM horeca_showcase.catalog_projection WHERE singleton';
-// Official Supabase public CA (prod-ca-2021.crt), scoped to our isolated Preview.
+// Official Supabase public CA (prod-ca-2021.crt), scoped to the dedicated HoReCa project.
 // Source: https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners
-const horecaPreviewSupabaseCA = `-----BEGIN CERTIFICATE-----
+const horecaSupabaseCA = `-----BEGIN CERTIFICATE-----
 MIIDxDCCAqygAwIBAgIUbLxMod62P2ktCiAkxnKJwtE9VPYwDQYJKoZIhvcNAQEL
 BQAwazELMAkGA1UEBhMCVVMxEDAOBgNVBAgMB0RlbHdhcmUxEzARBgNVBAcMCk5l
 dyBDYXN0bGUxFTATBgNVBAoMDFN1cGFiYXNlIEluYzEeMBwGA1UEAwwVU3VwYWJh
@@ -107,17 +115,34 @@ CMTyZKG3XEu5Ghl1LEnI3QmEKsqaCLv12BnVjbkSeZsMnevJPs1Ye6TjjJwdik5P
 o/bKiIz+Fq8=
 -----END CERTIFICATE-----`;
 
+const productionProject = "rvefhqqlchnqjrnxzpnh";
+const previewCardPrefix = "rb-horeca-preview-";
+
+export function catalogProjectionRows(
+  rows: { cards: unknown; validUntil: unknown }[], now: number,
+  mediaHost?: string, production = false,
+) {
+  // A freshly created production catalog may be intentionally empty.
+  if (production && rows.length === 0) return [];
+  if (rows.length !== 1) throw new Error("CATALOG_PROJECTION_UNAVAILABLE");
+  if (!production) return parseCatalogProjection(rows[0], now, mediaHost);
+  const items = cards.parse(rows[0].cards).filter(card => !card.id.toLowerCase().startsWith(previewCardPrefix));
+  // Reserved preview cards remain invisible even while their publication is active.
+  if (items.length === 0) return [];
+  return parseCatalogProjection({ ...rows[0], cards: items }, now, mediaHost);
+}
+
 let pool: Pool | undefined;
 
 export async function readPublicCatalogProjection() {
+  const production = process.env.VERCEL_ENV === "production";
+  const projectRef = process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF;
+  if (production && projectRef !== productionProject) throw new Error("CATALOG_PROJECTION_CONFIG");
   if (!pool) {
     pool = new Pool(catalogProjectionPoolConfig(
-      process.env.HORECA_CATALOG_DATABASE_URL, process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF,
-      process.env.HORECA_CATALOG_DATABASE_CA ?? (
-        process.env.VERCEL_ENV === "preview" &&
-        process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF === "rvefhqqlchnqjrnxzpnh"
-          ? horecaPreviewSupabaseCA : undefined
-      ),
+      process.env.HORECA_CATALOG_DATABASE_URL, projectRef,
+      process.env.HORECA_CATALOG_DATABASE_CA ?? (projectRef === productionProject ? horecaSupabaseCA : undefined),
+      production,
     ));
     pool.on("error", () => console.error("Public catalog projection connection failed."));
   }
@@ -136,6 +161,5 @@ export async function readPublicCatalogProjection() {
     throw error;
   });
   if (process.env.VERCEL_ENV === "preview") console.info("Catalog projection SQL read succeeded.");
-  if (rows.length !== 1) throw new Error("CATALOG_PROJECTION_UNAVAILABLE");
-  return parseCatalogProjection(rows[0], Date.now(), process.env.HORECA_CATALOG_IMAGE_HOST);
+  return catalogProjectionRows(rows, Date.now(), process.env.HORECA_CATALOG_IMAGE_HOST, production);
 }

@@ -45,7 +45,7 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const locale = await storefrontLocale();
-  const showcaseOnly = isolatedShowcase(process.env.HORECA_PUBLIC_CATALOG_SOURCE);
+  const showcaseOnly = isolatedShowcase(process.env.HORECA_PUBLIC_CATALOG_SOURCE, process.env.VERCEL_ENV);
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body>

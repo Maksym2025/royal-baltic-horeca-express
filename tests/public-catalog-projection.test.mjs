@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  catalogProjectionPoolConfig, catalogProjectionSelect, parseCatalogProjection, publicCatalogSource,
+  catalogProjectionPoolConfig, catalogProjectionRows, catalogProjectionSelect, parseCatalogProjection, publicCatalogSource,
 } from "../lib/server/public-catalog-projection.ts";
 
 const card = {
@@ -17,11 +17,12 @@ const now = Date.parse("2030-01-01T10:00:00Z");
 const validUntil = "2030-01-01T11:00:00Z";
 const parse = (input, expiration = validUntil, host) => parseCatalogProjection({ cards: input, validUntil: expiration }, now, host);
 
-test("explicit Preview selection only; a bad flag cannot fall through to Neon", () => {
+test("production cannot fall through to Neon", () => {
   assert.equal(publicCatalogSource(), "legacy");
-  assert.equal(publicCatalogSource("legacy", "production"), "legacy");
+  assert.equal(publicCatalogSource(undefined, "production"), "projection");
+  assert.throws(() => publicCatalogSource("legacy", "production"), /CONFIG/);
   assert.equal(publicCatalogSource("projection", "preview"), "projection");
-  assert.throws(() => publicCatalogSource("projection", "production"), /CONFIG/);
+  assert.equal(publicCatalogSource("projection", "production"), "projection");
   assert.throws(() => publicCatalogSource("typo", "preview"), /CONFIG/);
 });
 
@@ -82,4 +83,23 @@ test("PostgreSQL: atomic snapshots, stale replay, withdrawal and restricted gran
     await db.exec("RESET ROLE; SET ROLE horeca_catalog_read");
     assert.deepEqual((await db.query(catalogProjectionSelect)).rows[0].cards, []);
   } finally { await db.close(); }
+});
+
+test("production only reads approved cards; an empty projection never publishes preview fixtures", () => {
+  const demo = { ...card, id: "rb-horeca-preview-p1-demo" };
+  const old = new Date(now - 1000);
+  assert.deepEqual(catalogProjectionRows([], now, undefined, true), []);
+  assert.deepEqual(catalogProjectionRows([{ cards: [demo], validUntil }], now, undefined, true), []);
+  assert.deepEqual(catalogProjectionRows([{ cards: [demo], validUntil: old }], now, undefined, true), []);
+  assert.equal(catalogProjectionRows([{ cards: [demo], validUntil }], now)[0].id, demo.id);
+  assert.deepEqual(catalogProjectionRows([{ cards: [card, demo], validUntil }], now, undefined, true).map(it => it.id), [card.id]);
+  assert.throws(() => catalogProjectionRows([{ cards: [card], validUntil: old }], now, undefined, true), /EXPIRED/);
+});
+
+test("production requires its own least-privilege reader, not the Preview credential", () => {
+  const ref = "rvefhqqlchnqjrnxzpnh";
+  const url = name => `postgresql://${name}.${ref}:fixture@aws-0-example.pooler.supabase.com:6543/postgres`;
+  assert.equal(catalogProjectionPoolConfig(url("horeca_catalog_prod_reader"), ref, undefined, true).ssl.rejectUnauthorized, true);
+  assert.throws(() => catalogProjectionPoolConfig(url("horeca_catalog_reader"), ref, undefined, true), /CONFIG/);
+  assert.throws(() => catalogProjectionPoolConfig(url("horeca_catalog_prod_reader"), ref), /CONFIG/);
 });

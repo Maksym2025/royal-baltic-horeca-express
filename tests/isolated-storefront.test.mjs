@@ -29,3 +29,10 @@ test("future endpoints fail closed rather than waking legacy commerce", () => {
     for (const method of ["GET", "HEAD", "POST", "PUT", "DELETE"]) assert.equal(route(path, method), "closed");
   }
 });
+
+test("production default and invalid settings cannot open the commerce boundary", () => {
+  for (const value of [undefined, "", "legacy", "projection", "typo"]) {
+    assert.equal(isolatedShowcase(value, "production"), true);
+  }
+  assert.equal(isolatedShowcase("legacy", "preview"), false);
+});

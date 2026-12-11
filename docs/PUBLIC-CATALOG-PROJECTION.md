@@ -1,8 +1,8 @@
-# Public catalog projection — Preview only
+# Public catalog projection — read-only storefront
 
 This optional provider changes only the anonymous `GET /api/catalog` read path.
 It does not replace the authentication, ordering, price/availability or inventory providers.
-The buyer-facing controls remain unchanged; projection cards have no usable price or stock.
+The isolated storefront hides buyer controls; projection cards have no usable price or stock.
 Keep live ordering closed. A failure returns a generic 503 without consulting the legacy database.
 
 1. Rehearse on an isolated PostgreSQL instance; apply
@@ -24,8 +24,8 @@ Keep live ordering closed. A failure returns a generic 503 without consulting th
    must be on the one configured independent HTTPS media host without URL tokens.
 5. Set `HORECA_PUBLIC_CATALOG_SOURCE=projection` in Preview only. Confirm fresh and
    stale/invalid snapshots via the public API. Leave the existing commerce
-   settings untouched. Roll back the read path by clearing this flag; no migration,
-   source-table change or reverse import is needed.
+   settings untouched. Clearing the flag restores the legacy route only outside
+   Production. No source-table change or reverse import is needed.
 
 This is not a production launch, a migration of identity records or a commercial
 sync. Tests are synthetic. Run
@@ -45,5 +45,14 @@ the storefront from querying legacy Neon alongside the isolated catalog read.
 This is an empty-start cutover, not a transfer or deletion of test records.
 Re-introduce registration, commercial offers and checkout separately, after
 their own acceptance, without copying privileged CRM data into the storefront.
-The current production guard is retained; prove the actual branch-scoped
-Supabase TLS login and publication flow on Preview before any live switch.
+Production selects the dedicated HoReCa Supabase reader by default. Configure a
+separate server-only `horeca_catalog_prod_reader` login with the same read-only
+role membership, and save its connection only in this Vercel project's Production
+scope before the first live build. Do not copy the Preview login or password.
+Missing credentials or database errors return 503; there is no Neon fallback.
+A successful read with no approved cards gives an empty storefront. IDs starting
+with `rb-horeca-preview-` never render in Production. An expired snapshot with
+approved cards fails closed. Keep checkout, registration, orders and payments
+closed. Confirm Preview first, then verify actual Production catalog and the closed
+checkout separately. To roll back, keep the commerce gate closed and restore the
+last verified safe deployment; never point the storefront back at CRM Neon.
