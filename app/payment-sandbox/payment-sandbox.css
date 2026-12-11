@@ -81,7 +81,7 @@
   padding: 6px 12px;
 }
 .rb-sandbox-btn:not(:disabled):hover, .rb-sandbox-stepper button:not(:disabled):hover { background: #edf5f2; }
-.rb-sandbox :is(button, input, a):focus-visible {
+.rb-sandbox :is(button, input, select, a):focus-visible {
   outline: 2px solid var(--p5-action);
   outline-offset: 3px;
 }
@@ -93,7 +93,7 @@
 .rb-sandbox-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-block-start: 16px; }
 .rb-sandbox-fields label { display: grid; gap: 5px; font-size: .94rem; font-weight: 650; }
 .rb-sandbox-address { grid-column: 1 / -1; }
-.rb-sandbox-fields input {
+.rb-sandbox-fields :is(input, select) {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -149,4 +149,29 @@
   .rb-sandbox-textbtn { padding-inline: 5px; }
   .rb-sandbox-result .rb-sandbox-costs > div:first-child { align-items: start; }
   .rb-sandbox-actions .rb-sandbox-btn { max-width: 100%; flex: 1 1 100%; }
+}
+
+.rb-sandbox-payment-option {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  min-height: 48px;
+  padding: 11px 12px;
+  border: 1px solid var(--p5-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rb-sandbox-payment-option + .rb-sandbox-payment-option { margin-block-start: 9px; }
+.rb-sandbox-payment-option:has(input:checked) { border-color: var(--p5-action); background: #edf5f2; }
+.rb-sandbox-payment-option:has(input:focus-visible) { outline: 2px solid var(--p5-action); outline-offset: 3px; }
+.rb-sandbox-payment-option input { margin-top: 5px; accent-color: var(--p5-action); }
+.rb-sandbox-payment-option svg { margin-block-start: 2px; color: var(--p5-action); }
+.rb-sandbox-payment-option strong, .rb-sandbox-payment-option small { display: block; }
+.rb-sandbox-payment-option small { color: var(--p5-muted); font-size: .9rem; }
+.rb-sandbox-recommendation { margin-block-start: 11px; font-size: .9rem; color: var(--p5-muted); }
+.rb-sandbox-result .rb-sandbox-costs dd { overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 480px) {
+  .rb-sandbox-payment-option { gap: 7px; padding-inline: 8px; }
+  .rb-sandbox-payment-option svg { width: 18px; height: 18px; }
 }

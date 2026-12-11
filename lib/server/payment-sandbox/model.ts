@@ -11,19 +11,24 @@ const syntheticEmail = z.string().trim().email().max(160).regex(/@([a-z0-9-]+\.)
 export const checkoutInput = z.object({
   attemptId: uuid,
   deliveryId: id,
+  paymentMethod: z.enum(["stripe_card", "sepa_invoice"]).default("stripe_card"),
   items: z.array(z.object({ productId: id, quantity: z.number().int().min(1).max(50) }).strict()).min(1).max(10),
-  buyer: z.object({ company: buyerText(120), contactName: buyerText(100), email: syntheticEmail, address: buyerText(250) }).strict(),
+  buyer: z.object({ company: buyerText(120), contactName: buyerText(100), email: syntheticEmail, address: buyerText(250),
+    country: z.enum(["FR","DE","AT","CH"]).optional(), vatNumber: z.string().regex(/^TEST-(FR|DE|AT|CH)-[0-9]{1,12}$/).optional() }).strict(),
 }).strict().refine(value => new Set(value.items.map(x => x.productId)).size === value.items.length, {
   message: "Duplicate product",
-});
+}).refine(value => !value.buyer.vatNumber || value.buyer.vatNumber.split("-")[1] === value.buyer.country,
+  { message: "Use a synthetic VAT number for the selected country" });
 export type CheckoutInput = z.infer<typeof checkoutInput>;
-export type OrderStatus = "pending" | "paid" | "expired" | "stock_unavailable" | "partially_refunded" | "refunded";
+export type PaymentMethod = "stripe_card" | "sepa_invoice";
+export type OrderStatus = "awaiting_bank_transfer" | "partially_paid" | "bank_reconciliation" | "pending" | "paid" | "expired" | "stock_unavailable" | "partially_refunded" | "refunded";
 export type Product = { id: string; title: string; boxLabel: string; unitAmount: number; stock: number; minBoxes: number };
 export type Delivery = { id: string; label: string; amount: number };
 export type QuoteLine = { productId: string; title: string; quantity: number; unitAmount: number };
 export type Order = { attemptId: string; ownerHash: string; requestHash: string; lines: QuoteLine[];
   delivery: Delivery; totalAmount: number; currency: "eur"; status: OrderStatus; checkoutUrl: string | null;
-  stripeSession: string | null; stripePayment: string | null; reserved: boolean; refundedAmount: number };
+  stripeSession: string | null; stripePayment: string | null; reserved: boolean; refundedAmount: number;
+  paymentMethod: PaymentMethod; invoiceReference: string | null; receivedAmount: number; createdAt: Date };
 export type StripeEvent = { id: string; type: string; livemode: false; created?: number; data: { object: Record<string, unknown> } };
 
 export function quote(input: CheckoutInput, products: Product[], delivery: Delivery) {

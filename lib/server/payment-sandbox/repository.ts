@@ -3,11 +3,12 @@ import { Pool } from "pg";
 import { quote, SandboxError, uuid, type CheckoutInput, type Delivery, type Order, type Product, type StripeEvent } from "./model";
 import { stripeScope } from "./provider";
 import type { sandboxConfig } from "./config";
+import type { VerifiedBankObservation } from "./revolut";
 
 type Query = Pick<import("pg").PoolClient, "query">;
 const schema = "horeca_payment_sandbox";
 const productColumns = 'id,title,box_label "boxLabel",unit_amount "unitAmount",stock,min_boxes "minBoxes"';
-const orderColumns = 'attempt_id::text "attemptId",owner_hash "ownerHash",request_hash "requestHash",lines,delivery,total_amount "totalAmount",currency,status,checkout_url "checkoutUrl",stripe_session "stripeSession",stripe_payment "stripePayment",reserved,refunded_amount "refundedAmount"';
+const orderColumns = 'attempt_id::text "attemptId",owner_hash "ownerHash",request_hash "requestHash",lines,delivery,total_amount "totalAmount",currency,status,checkout_url "checkoutUrl",stripe_session "stripeSession",stripe_payment "stripePayment",reserved,refunded_amount "refundedAmount",payment_method "paymentMethod",invoice_reference "invoiceReference",received_amount::float8 "receivedAmount",created_at "createdAt"';
 const payId = /^pi_[a-zA-Z0-9]{1,120}$/;
 let pool: Pool | undefined;
 
@@ -25,7 +26,7 @@ export async function inSandbox<T>(config: ReturnType<typeof sandboxConfig>, f: 
   try {
     await client.query("begin");
     const gate = await client.query(
-      "select current_database() = 'horeca_payment_sandbox' and current_user = 'horeca_payment_sandbox_app' ok from horeca_payment_sandbox.marker where scope=$1",
+      "select current_database() = 'horeca_payment_sandbox' and current_user = 'horeca_payment_sandbox_app' and to_regclass('horeca_payment_sandbox.bank_credits') is not null ok from horeca_payment_sandbox.marker where scope=$1",
       [stripeScope]);
     if (gate.rows.length !== 1 || gate.rows[0].ok !== true) throw new SandboxError(503, "SANDBOX_DATABASE_SCOPE");
     const result = await f(client);
@@ -49,9 +50,10 @@ export async function byAttempt(db: Query, id: string, ownerHash: string, lock =
 }
 
 export async function prepareOrder(db: Query, input: CheckoutInput, ownerHash: string) {
+  const method = input.paymentMethod ?? "stripe_card";
   const requested = { deliveryId: input.deliveryId, items: [...input.items].sort((a,b) => a.productId.localeCompare(b.productId)) };
   // Do not retain names, addresses, email addresses, or a reversible fingerprint of them.
-  const hash = createHash("sha256").update(JSON.stringify(requested)).digest("hex");
+  const hash = createHash("sha256").update(JSON.stringify(method === "sepa_invoice" ? { ...requested, paymentMethod: method } : requested)).digest("hex");
   const existing = await byAttempt(db, input.attemptId, ownerHash, true);
   if (existing) {
     if (existing.requestHash !== hash) throw new SandboxError(409, "ATTEMPT_CONFLICT");
@@ -62,10 +64,12 @@ export async function prepareOrder(db: Query, input: CheckoutInput, ownerHash: s
   const delivery = (await db.query<Delivery>("select id,label,amount from " + schema + ".delivery where id=$1", [input.deliveryId])).rows[0];
   if (!delivery) throw new SandboxError(400, "INVALID_DELIVERY");
   const pending = quote(input, sources.rows, delivery);
+  const invoiceReference = method === "sepa_invoice" ? "RB-P5-" + input.attemptId.replaceAll("-", "").toUpperCase() : null;
   const inserted = await db.query<Order>("insert into " + schema +
-    ".orders (attempt_id,owner_hash,request_hash,lines,delivery,total_amount,currency) values ($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7)" +
-    " on conflict (attempt_id) do nothing returning " + orderColumns,
-    [input.attemptId, ownerHash, hash, JSON.stringify(pending.lines), JSON.stringify(delivery), pending.totalAmount, pending.currency]);
+    ".orders (attempt_id,owner_hash,request_hash,lines,delivery,total_amount,currency,payment_method,invoice_reference,status)" +
+    " values ($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7,$8,$9,$10) on conflict (attempt_id) do nothing returning " + orderColumns,
+    [input.attemptId, ownerHash, hash, JSON.stringify(pending.lines), JSON.stringify(delivery), pending.totalAmount, pending.currency,
+      method, invoiceReference, invoiceReference ? "awaiting_bank_transfer" : "pending"]);
   if (inserted.rows[0]) return inserted.rows[0];
   const winner = await byAttempt(db, input.attemptId, ownerHash, true);
   if (!winner || winner.requestHash !== hash) throw new SandboxError(409, "ATTEMPT_CONFLICT");
@@ -74,7 +78,7 @@ export async function prepareOrder(db: Query, input: CheckoutInput, ownerHash: s
 
 export async function bindCheckout(db: Query, order: Order, result: {session: string; url: string}) {
   const r = await db.query<Order>("update " + schema +
-    ".orders set stripe_session=$2,checkout_url=$3 where attempt_id=$1 and owner_hash=$4 and status='pending'" +
+    ".orders set stripe_session=$2,checkout_url=$3 where attempt_id=$1 and owner_hash=$4 and payment_method='stripe_card' and status='pending'" +
     " and (stripe_session is null or stripe_session=$2) returning " + orderColumns,
     [order.attemptId, result.session, result.url, order.ownerHash]);
   if (r.rows[0]) return r.rows[0];
@@ -163,7 +167,7 @@ export async function applyStripeEvent(db: Query, event: StripeEvent) {
   if (!attempt || !["checkout.session.completed", "checkout.session.expired", "payment_intent.payment_failed"].includes(event.type)) return;
   if (o.livemode !== false) throw new SandboxError(400, "UNEXPECTED_STRIPE_MODE");
   const order = (await db.query<Order>("select " + orderColumns + " from " + schema +
-    ".orders where attempt_id=$1 for update", [attempt])).rows[0];
+    ".orders where attempt_id=$1 and payment_method='stripe_card' for update", [attempt])).rows[0];
   if (!order) throw new SandboxError(503, "STRIPE_ORDER_NOT_READY");
   if (event.type === "payment_intent.payment_failed") {
     if (typeof o.id !== "string" || !payId.test(o.id) || o.amount !== order.totalAmount ||
@@ -195,4 +199,68 @@ export async function applyStripeEvent(db: Query, event: StripeEvent) {
   await db.query("update " + schema +
     ".orders set stripe_payment=$2,status=$3,reserved=$4,checkout_url=null where attempt_id=$1",
     [order.attemptId, o.payment_intent, reserved ? "paid" : "stock_unavailable", reserved]);
+}
+
+async function settledBankAmount(db: Query, attemptId: string) {
+  const net = await db.query<{total:number}>("select coalesce(sum(amount),0)::float8 total from " + schema +
+    ".bank_credits where attempt_id=$1 and state='credited'", [attemptId]);
+  const amount = net.rows[0]?.total;
+  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 0 || amount > 999_999_999_999)
+    throw new SandboxError(503, "BANK_LEDGER_RANGE");
+  return amount;
+}
+
+export async function applyVerifiedBankObservation(db: Query, observation: VerifiedBankObservation) {
+  // A reversal and completion of the same provider transaction can race.
+  // Serialize them, and keep a tombstone even if reversal is observed first.
+  await db.query("select pg_advisory_xact_lock(hashtextextended($1, 0))",
+    ["horeca-p5-bank:" + observation.transactionId]);
+
+  if (observation.state === "reverted") {
+    await db.query("insert into " + schema +
+      ".bank_transaction_reversals(provider_transaction_id) values ($1) on conflict do nothing",
+      [observation.transactionId]);
+    const old = await db.query<{attemptId:string}>("select distinct attempt_id::text \"attemptId\" from " + schema +
+      ".bank_credits where provider_transaction_id=$1 and state='credited' order by 1", [observation.transactionId]);
+    for (const {attemptId} of old.rows) {
+      // Match the normal credit lock order: provider -> order -> ledger -> stock.
+      await db.query("select attempt_id from " + schema + ".orders where attempt_id=$1 for update", [attemptId]);
+      await db.query("update " + schema + ".bank_credits set state='reverted',reverted_at=clock_timestamp()" +
+        " where provider_transaction_id=$1 and attempt_id=$2 and state='credited'", [observation.transactionId, attemptId]);
+      const amount = await settledBankAmount(db, attemptId);
+      await db.query("update " + schema + ".orders set status='bank_reconciliation',received_amount=$2 where attempt_id=$1",
+        [attemptId, amount]);
+      // Do not automatically release a reservation or dispatch any goods.
+    }
+    return;
+  }
+  const reversed = await db.query("select provider_transaction_id from " + schema +
+    ".bank_transaction_reversals where provider_transaction_id=$1", [observation.transactionId]);
+  if (reversed.rows.length) return;
+  const order = (await db.query<Order>("select " + orderColumns + " from " + schema +
+    ".orders where invoice_reference=$1 and payment_method='sepa_invoice' for update", [observation.reference])).rows[0];
+  if (!order) return; // Real transfers and unmatched references never become test orders.
+  const credit = await db.query("insert into " + schema +
+    ".bank_credits(provider_transaction_id,provider_leg_id,receiving_account_id,attempt_id,amount)" +
+    " values ($1,$2,$3,$4,$5) on conflict (provider_transaction_id,provider_leg_id) do nothing returning provider_leg_id",
+    [observation.transactionId, observation.legId, observation.accountId, order.attemptId, observation.amount]);
+  if (!credit.rows.length) {
+    const original = (await db.query("select attempt_id::text,amount,receiving_account_id::text from " + schema +
+      ".bank_credits where provider_transaction_id=$1 and provider_leg_id=$2",
+      [observation.transactionId, observation.legId])).rows[0];
+    if (original?.attempt_id !== order.attemptId || original.amount !== observation.amount ||
+        original.receiving_account_id !== observation.accountId)
+      throw new SandboxError(409, "BANK_POSTING_MISMATCH");
+    return;
+  }
+  const amount = await settledBankAmount(db, order.attemptId);
+  let reserved = order.reserved;
+  let status: Order["status"] = "partially_paid";
+  if (amount > order.totalAmount || order.status === "bank_reconciliation") status = "bank_reconciliation";
+  else if (amount === order.totalAmount) {
+    reserved = order.reserved || await stockChange(db, order, -1);
+    status = reserved ? "paid" : "stock_unavailable";
+  }
+  await db.query("update " + schema + ".orders set received_amount=$2,status=$3,reserved=$4 where attempt_id=$1",
+    [order.attemptId, amount, status, reserved]);
 }

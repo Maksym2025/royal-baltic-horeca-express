@@ -1,8 +1,10 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { sandboxConfig } from "./config";
+import { testProFormaPdf } from "./invoice";
+import { fetchVerifiedRevolutTransaction, revolutSandboxConfig, revolutWebhookTransactionId } from "./revolut";
 import { checkoutInput, SandboxError, uuid, type Order } from "./model";
 import { stripeCheckout, stripeCheckoutUrl, verifyStripeEvent } from "./provider";
-import { applyStripeEvent, bindCheckout, byAttempt, inSandbox, prepareOrder, sandboxCatalog } from "./repository";
+import { applyStripeEvent, applyVerifiedBankObservation, bindCheckout, byAttempt, inSandbox, prepareOrder, sandboxCatalog } from "./repository";
 
 const cookieName = "__Host-rb-p5-sandbox";
 const hours = 12;
@@ -62,13 +64,15 @@ function publicStatus(order: Order) {
   return {
     attemptId: order.attemptId, status: order.status, totalAmount: order.totalAmount,
     currency: order.currency, refundedAmount: order.refundedAmount, reserved: order.reserved,
+    paymentMethod: order.paymentMethod, receivedAmount: order.receivedAmount, invoiceReference: order.invoiceReference,
+    invoiceUrl: order.invoiceReference ? "/api/payment-sandbox/invoice?attempt=" + order.attemptId : null,
     checkoutUrl: order.status === "pending" ? stripeCheckoutUrl(order.checkoutUrl) : null,
   };
 }
 
 export async function getSandboxCatalog(request: Request) {
   return sandboxResponse(async () => {
-    const config = sandboxConfig();
+    const config = sandboxConfig(process.env, true);
     const out = safeJson(await inSandbox(config, sandboxCatalog));
     if (!session(request, config.sessionSecret)) {
       const token = randomBytes(32).toString("base64url");
@@ -80,7 +84,7 @@ export async function getSandboxCatalog(request: Request) {
 }
 export async function createSandboxCheckout(request: Request) {
   return sandboxResponse(async () => {
-    const config = sandboxConfig();
+    const config = sandboxConfig(process.env, true);
     sameOrigin(request, config.origin);
     const owner = session(request, config.sessionSecret);
     if (!owner) throw new SandboxError(403, "SANDBOX_SESSION_REQUIRED");
@@ -92,15 +96,17 @@ export async function createSandboxCheckout(request: Request) {
     try { value = JSON.parse(raw.toString("utf8")); } catch { throw new SandboxError(400, "INVALID_CHECKOUT"); }
     const input = checkoutInput.safeParse(value);
     if (!input.success) throw new SandboxError(400, "INVALID_CHECKOUT");
+    if (input.data.paymentMethod === "stripe_card") sandboxConfig(); // No pending draft if Stripe is off.
     const order = await inSandbox(config, db => prepareOrder(db, input.data, owner));
-    if (order.status !== "pending" || stripeCheckoutUrl(order.checkoutUrl)) return safeJson(publicStatus(order));
+    if (order.paymentMethod === "sepa_invoice" || order.status !== "pending" || stripeCheckoutUrl(order.checkoutUrl))
+      return safeJson(publicStatus(order));
     const hosted = await stripeCheckout(order, config);
     return safeJson(publicStatus(await inSandbox(config, db => bindCheckout(db, order, hosted))));
   });
 }
 export async function getSandboxOrder(request: Request) {
   return sandboxResponse(async () => {
-    const config = sandboxConfig();
+    const config = sandboxConfig(process.env, true);
     const owner = session(request, config.sessionSecret);
     if (!owner) throw new SandboxError(403, "SANDBOX_SESSION_REQUIRED");
     const attempt = uuid.safeParse(new URL(request.url).searchParams.get("attempt"));
@@ -115,6 +121,38 @@ export async function stripeSandboxWebhook(request: Request) {
     const config = sandboxConfig();
     const event = verifyStripeEvent(await boundedBody(request, 128000), request.headers.get("stripe-signature"), config.webhook);
     await inSandbox(config, db => applyStripeEvent(db, event));
+    return safeJson({ received: true });
+  });
+}
+
+export async function getSandboxInvoice(request: Request) {
+  return sandboxResponse(async () => {
+    const config = sandboxConfig(process.env, true);
+    const owner = session(request, config.sessionSecret);
+    if (!owner) throw new SandboxError(403, "SANDBOX_SESSION_REQUIRED");
+    const attempt = uuid.safeParse(new URL(request.url).searchParams.get("attempt"));
+    if (!attempt.success) throw new SandboxError(400, "INVALID_ATTEMPT");
+    const order = await inSandbox(config, db => byAttempt(db, attempt.data, owner));
+    if (!order?.invoiceReference || order.paymentMethod !== "sepa_invoice") {
+      throw new SandboxError(404, "INVOICE_NOT_FOUND");
+    }
+    return new Response(testProFormaPdf(order), {
+      headers: { ...baseHeaders, "Content-Type": "application/pdf",
+        "Content-Disposition": 'attachment; filename="TEST-' + order.invoiceReference + '.pdf"',
+        "X-Content-Type-Options": "nosniff" },
+    });
+  });
+}
+export async function revolutSandboxWebhook(request: Request) {
+  return sandboxResponse(async () => {
+    const revolut = revolutSandboxConfig();
+    const config = sandboxConfig(process.env, true);
+    const id = revolutWebhookTransactionId(await boundedBody(request, 128000),
+      request.headers.get("revolut-request-timestamp"), request.headers.get("revolut-signature"), revolut.secret);
+    if (id) {
+      const observed = await fetchVerifiedRevolutTransaction(id, revolut);
+      if (observed) await inSandbox(config, db => applyVerifiedBankObservation(db, observed));
+    }
     return safeJson({ received: true });
   });
 }

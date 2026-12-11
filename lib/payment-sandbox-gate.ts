@@ -12,6 +12,6 @@ export function paymentSandboxPath(path: string) {
 }
 export function allowedPaymentSandboxRequest(path: string, method: string) {
   return (method === "GET" || method === "HEAD") && path === "/payment-sandbox" ||
-    method === "GET" && ["/api/payment-sandbox/catalog", "/api/payment-sandbox/status"].includes(path) ||
-    method === "POST" && ["/api/payment-sandbox/checkout", "/api/payment-sandbox/webhook"].includes(path);
+    method === "GET" && ["/api/payment-sandbox/catalog", "/api/payment-sandbox/status", "/api/payment-sandbox/invoice"].includes(path) ||
+    method === "POST" && ["/api/payment-sandbox/checkout", "/api/payment-sandbox/webhook", "/api/payment-sandbox/revolut-webhook"].includes(path);
 }

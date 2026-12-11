@@ -8,8 +8,10 @@ import { allowedPaymentSandboxRequest, paymentSandboxBranchContext, paymentSandb
 import { sandboxConfig } from "../lib/server/payment-sandbox/config.ts";
 import { checkoutInput, quote } from "../lib/server/payment-sandbox/model.ts";
 import { stripeCheckout, stripeScope, verifyStripeEvent } from "../lib/server/payment-sandbox/provider.ts";
-import { applyStripeEvent, bindCheckout, byAttempt, prepareOrder, sandboxCatalog } from "../lib/server/payment-sandbox/repository.ts";
+import { applyStripeEvent, applyVerifiedBankObservation, bindCheckout, byAttempt, prepareOrder, sandboxCatalog } from "../lib/server/payment-sandbox/repository.ts";
 import { boundedBody, sameOrigin } from "../lib/server/payment-sandbox/handlers.ts";
+import { testProFormaPdf } from "../lib/server/payment-sandbox/invoice.ts";
+import { euroCents, fetchVerifiedRevolutTransaction, revolutSandboxConfig, revolutWebhookTransactionId, validateRevolutObservation } from "../lib/server/payment-sandbox/revolut.ts";
 
 const env = { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "feature/p5-payment-sandbox", HORECA_PAYMENT_SANDBOX: "1",
   HORECA_P5_STRIPE_SECRET_KEY: "sk_test_EXAMPLE",
@@ -105,6 +107,7 @@ test("isolated PostgreSQL: idempotency, exact amounts, final item and refund acc
     db = new PGlite({ dataDir: directory, database: "horeca_payment_sandbox" });
     await db.exec("create role horeca_payment_sandbox_app login");
     await db.exec(await readFile(new URL("../sandbox-migrations/0001_horeca_payment_sandbox.sql",import.meta.url),"utf8"));
+    await db.exec(await readFile(new URL("../sandbox-migrations/0002_horeca_sepa_sandbox.sql",import.meta.url),"utf8"));
     await db.exec("set role horeca_payment_sandbox_app");
     const a=input(), b=input(), c=input("p5-zander", 2);
     const orderA = await db.transaction(tx=>prepareOrder(tx,a,owner));
@@ -160,5 +163,94 @@ test("isolated PostgreSQL: idempotency, exact amounts, final item and refund acc
     assert.equal((await db.query("select count(*)::int count from horeca_payment_sandbox.refund_events")).rows[0].count,3);
     const finance=await db.query("select kind,count(*)::int count,sum(amount)::int sum from horeca_payment_sandbox.financial_entries group by kind order by kind");
     assert.deepEqual(finance.rows,[{kind:"payment",count:2,sum:3000},{kind:"refund",count:2,sum:1500}]);
+
+    const bank = {...input("p5-zander",2), paymentMethod:"sepa_invoice"};
+    const bankOrder = await db.transaction(tx=>prepareOrder(tx,bank,owner));
+    const retry = await db.transaction(tx=>prepareOrder(tx,bank,owner));
+    await assert.rejects(() => db.transaction(tx=>prepareOrder(tx,{...bank,paymentMethod:"stripe_card"},owner)),/ATTEMPT_CONFLICT/);
+    assert.deepEqual([bankOrder.status, bankOrder.totalAmount, bankOrder.reserved],["awaiting_bank_transfer",4800,false]);
+    assert.match(bankOrder.invoiceReference,/^RB-P5-[A-F0-9]{32}$/);
+    assert.equal(retry.invoiceReference,bankOrder.invoiceReference);
+    assert.equal((await sandboxCatalog(db)).products.find(x=>x.id==="p5-zander").stock,4);
+    const pdf = Buffer.from(testProFormaPdf(bankOrder)).toString("ascii");
+    assert.ok(pdf.startsWith("%PDF-1.4"));
+    assert.ok(pdf.includes("TEST - PRO FORMA - NE PAS PAYER"));
+    assert.ok(pdf.includes(bankOrder.invoiceReference));
+    assert.ok(pdf.includes("48.00 EUR"));
+    assert.ok(!pdf.includes(bank.buyer.email));
+    const xref = Number(/startxref\n(\d+)/.exec(pdf)[1]);
+    assert.equal(pdf.slice(xref,xref+4),"xref");
+    const accountId=randomUUID();
+    const credit=(amount, reference=bankOrder.invoiceReference)=>({
+      state:"credited", transactionId:randomUUID(), legId:randomUUID(), accountId, reference, amount,
+    });
+    const realize = observation=>db.transaction(tx=>applyVerifiedBankObservation(tx,observation));
+    const part=credit(2000), rest=credit(2800), extra=credit(100);
+    await realize(credit(500,"RB-P5-"+"A".repeat(32)));
+    await realize(part);
+    await realize(part);
+    assert.deepEqual([(await byAttempt(db,bank.attemptId,owner)).status,(await byAttempt(db,bank.attemptId,owner)).receivedAmount],["partially_paid",2000]);
+    assert.equal((await sandboxCatalog(db)).products.find(x=>x.id==="p5-zander").stock,4);
+    await realize(rest);
+    const paidBank=await byAttempt(db,bank.attemptId,owner);
+    assert.deepEqual([paidBank.status,paidBank.receivedAmount,paidBank.reserved],["paid",4800,true]);
+    assert.equal((await sandboxCatalog(db)).products.find(x=>x.id==="p5-zander").stock,2);
+    assert.equal(Buffer.from(testProFormaPdf(paidBank)).toString("ascii"),pdf);
+    await realize(extra);
+    const over=await byAttempt(db,bank.attemptId,owner);
+    assert.deepEqual([over.status,over.receivedAmount,over.reserved],["bank_reconciliation",4900,true]);
+    await realize({state:"reverted",transactionId:rest.transactionId});
+    await realize(rest); // Late completion cannot re-credit a reverted transaction.
+    const reversed=await byAttempt(db,bank.attemptId,owner);
+    assert.deepEqual([reversed.status,reversed.receivedAmount,reversed.reserved],["bank_reconciliation",2100,true]);
+
+    const b2={...input("p5-zander",2),paymentMethod:"sepa_invoice"};
+    const bo2=await db.transaction(tx=>prepareOrder(tx,b2,owner));
+    const reversedFirst=credit(4800,bo2.invoiceReference);
+    await realize({state:"reverted",transactionId:reversedFirst.transactionId});
+    await realize(reversedFirst);
+    assert.equal((await byAttempt(db,b2.attemptId,owner)).receivedAmount,0);
+    await realize(credit(4900,bo2.invoiceReference));
+    const overFirst=await byAttempt(db,b2.attemptId,owner);
+    assert.deepEqual([overFirst.status,overFirst.receivedAmount,overFirst.reserved],["bank_reconciliation",4900,false]);
+    assert.equal((await sandboxCatalog(db)).products.find(x=>x.id==="p5-zander").stock,2);
+    assert.equal((await db.query("select count(*)::int count from horeca_payment_sandbox.bank_credits")).rows[0].count,4);
   } finally { if (db) await db.close(); await rm(directory,{ recursive:true, force:true }); }
+});
+
+test("authoritative Revolut Sandbox read rejects external account, stale signature, wrong reference or currency", async () => {
+  const accountId = randomUUID(), txId = randomUUID(), legId = randomUUID();
+  const config = revolutSandboxConfig({...env,HORECA_P5_REVOLUT_SANDBOX:"1",
+    HORECA_P5_REVOLUT_SANDBOX_TOKEN:"sk_rev_sandbox_"+"x".repeat(32),
+    HORECA_P5_REVOLUT_SIGNING_SECRET:"synthetic-signing-secret",HORECA_P5_REVOLUT_RECEIVING_ACCOUNT:accountId});
+  assert.throws(()=>revolutSandboxConfig(env),/DISABLED/);
+  const ts=String(Date.now()), event=Buffer.from(JSON.stringify({event:"TransactionStateChanged",data:{
+    id:txId,new_state:"completed",reference:"untrusted and ignored",amount:80000,
+  }}));
+  const signature="v1="+createHmac("sha256",config.secret).update("v1."+ts+".").update(event).digest("hex");
+  assert.equal(revolutWebhookTransactionId(event,ts,signature,config.secret),txId);
+  assert.throws(()=>revolutWebhookTransactionId(event,ts,signature,config.secret,Number(ts)+301000),/SIGNATURE/);
+  assert.throws(()=>revolutWebhookTransactionId(Buffer.concat([event, Buffer.from(" ")]),ts,signature,config.secret),/SIGNATURE/);
+  const valid={id:txId,type:"transfer",state:"completed",completed_at:"2026-12-11T00:00:00Z",
+    reference:"RB-P5-"+"A".repeat(32),legs:[{leg_id:legId,account_id:accountId,currency:"EUR",amount:"12.30",fee:0}]};
+  const verified=await fetchVerifiedRevolutTransaction(txId,config,async (url, opts)=>{
+    assert.equal(url,"https://sandbox-b2b.revolut.com/api/1.0/transaction/"+txId);
+    assert.equal(opts.method,"GET");
+    assert.equal(opts.redirect,"error");
+    return Response.json(valid);
+  });
+  assert.deepEqual(verified,{state:"credited",transactionId:txId,legId,accountId,reference:valid.reference,amount:1230});
+  assert.equal(validateRevolutObservation({...valid,state:"pending"},txId,accountId),null);
+  assert.equal(validateRevolutObservation({...valid,reference:valid.reference.toLowerCase()},txId,accountId),null);
+  assert.equal(validateRevolutObservation({...valid,legs:[{...valid.legs[0],currency:"USD"}]},txId,accountId),null);
+  assert.equal(validateRevolutObservation({...valid,legs:[{...valid.legs[0],account_id:randomUUID()}]},txId,accountId),null);
+  assert.equal(validateRevolutObservation({...valid,legs:[{...valid.legs[0],amount:-12.3}]},txId,accountId),null);
+  assert.equal(validateRevolutObservation({...valid,legs:[{...valid.legs[0],fee:0.01}]},txId,accountId),null);
+  assert.deepEqual(validateRevolutObservation({...valid,state:"reverted"},txId,accountId),{state:"reverted",transactionId:txId});
+  assert.equal(euroCents("12.301"),null);
+  assert.equal(euroCents("0.30"),30);
+  assert.equal(euroCents(2.5),250);
+  const sepa={...input(),paymentMethod:"sepa_invoice",buyer:{...input().buyer,country:"DE",vatNumber:"TEST-DE-12345"}};
+  assert.ok(checkoutInput.safeParse(sepa).success);
+  assert.ok(!checkoutInput.safeParse({...sepa,buyer:{...sepa.buyer,vatNumber:"FR123456789"}}).success);
 });
