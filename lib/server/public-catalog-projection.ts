@@ -91,7 +91,21 @@ export async function readPublicCatalogProjection() {
     ));
     pool.on("error", () => console.error("Public catalog projection connection failed."));
   }
-  const { rows } = await pool.query<{ cards: unknown; validUntil: unknown }>(catalogProjectionSelect);
+  const { rows } = await pool.query<{ cards: unknown; validUntil: unknown }>(catalogProjectionSelect).catch((error: unknown) => {
+    const code = error instanceof Error && "code" in error ? error.code : undefined;
+    const failure =
+      code === "28P01" || code === "28000" ? "authentication" :
+      code === "42501" ? "permission" :
+      code === "42P01" ? "missing_relation" :
+      code === "SELF_SIGNED_CERT_IN_CHAIN" || code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" ||
+      code === "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" || code === "DEPTH_ZERO_SELF_SIGNED_CERT" ||
+      code === "ERR_TLS_CERT_ALTNAME_INVALID" || code === "CERT_HAS_EXPIRED" ? "tls_certificate" :
+      code === "ENOTFOUND" || code === "EAI_AGAIN" || code === "ETIMEDOUT" ||
+      code === "ECONNREFUSED" || code === "ECONNRESET" ? "network" : "other";
+    if (process.env.VERCEL_ENV === "preview") console.warn("Catalog projection query failed:", failure);
+    throw error;
+  });
+  if (process.env.VERCEL_ENV === "preview") console.info("Catalog projection SQL read succeeded.");
   if (rows.length !== 1) throw new Error("CATALOG_PROJECTION_UNAVAILABLE");
   return parseCatalogProjection(rows[0], Date.now(), process.env.HORECA_CATALOG_IMAGE_HOST);
 }
