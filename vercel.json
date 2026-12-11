@@ -1,1 +1,1 @@
-{"git":{"deploymentEnabled":{"feature/commerce-control-center":false}}}
+{"git":{"deploymentEnabled":{"feature/commerce-control-center":false,"feature/supabase-public-catalog-preview":false}}}
