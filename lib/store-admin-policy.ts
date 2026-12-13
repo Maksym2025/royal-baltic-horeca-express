@@ -11,9 +11,14 @@ export function storeAdminCatalogSource(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export function storeAdminEnabled(env: NodeJS.ProcessEnv = process.env) {
-  // This revision is for owner acceptance only. A Production release is separate.
-  return env.VERCEL_ENV !== "production"
-    && storeAdminCatalogSource(env) === "projection"
+  if (env.VERCEL_ENV === "production") {
+    return env.HORECA_STORE_ADMIN_ENABLED === "1"
+      && (!env.HORECA_PUBLIC_CATALOG_SOURCE || env.HORECA_PUBLIC_CATALOG_SOURCE === "projection")
+      && env.HORECA_CATALOG_SUPABASE_PROJECT_REF === storeAdminProject
+      && Boolean(env.HORECA_CATALOG_DATABASE_URL && env.HORECA_STORE_ADMIN_PUBLISHABLE_KEY
+        && env.HORECA_STORE_ROOT_ID && env.HORECA_STORE_ROOT_EMAIL);
+  }
+  return storeAdminCatalogSource(env) === "projection"
     && (env.HORECA_STORE_ADMIN_PREVIEW === "1" || storeAdminBranch(env));
 }
 

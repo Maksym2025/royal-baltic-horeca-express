@@ -27,7 +27,7 @@ export default async function StoreAdminPage() {
     <div className={styles.frame}>
       <div className={styles.heading}>
         <div>
-          <p className={styles.eyebrow}>HoReCa Express · Root Admin · Preview</p>
+          <p className={styles.eyebrow}>HoReCa Express · Root Admin{process.env.VERCEL_ENV === "production" ? "" : " · Preview"}</p>
           <h1>Админка магазина</h1>
           <p className={styles.description}>Витрина в отдельном Supabase. Заказы и оплата закрыты.</p>
         </div>
@@ -52,7 +52,7 @@ export default async function StoreAdminPage() {
           <section aria-labelledby="store-products">
             <h2 className={styles.sectionTitle} id="store-products">Карточки витрины</h2>
             {products?.length ? <div className={styles.table} tabIndex={0} role="region" aria-label="Таблица карточек витрины">
-              <table><thead><tr><th scope="col">Товар</th><th scope="col">Идентификатор</th><th scope="col">Упаковка</th></tr></thead>
+              <table><thead><tr><th scope="col">Товар</th><th scope="col">ID</th><th scope="col">Упаковка</th></tr></thead>
                 <tbody>{products.map(product => <tr key={product.id}>
                   <th scope="row"><Link href={`/products/${product.id}`}>{product.translations?.ru?.title ?? product.title}</Link></th>
                   <td>{product.id}</td><td>{product.packageType || "—"}</td>

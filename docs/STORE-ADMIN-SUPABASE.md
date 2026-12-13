@@ -16,7 +16,7 @@ form result or JavaScript. Dedicated Secure, HttpOnly, SameSite cookies have
 short lifetimes (5 minutes before TOTP, 15 minutes after). The application does
 not store passwords or refresh tokens. Supabase owns password hashing, rate
 limits, and factor verification. The supplied key must be publishable, never
-a service-role key. Production ignores the preview flag.
+a service-role key. Production ignores the preview flag and uses a separate explicit gate.
 
 The dashboard reads only the existing public-catalog projection through its
 narrow PostgreSQL reader. A read failure is explicitly different from an empty
@@ -55,3 +55,21 @@ If Auth or the catalog is unavailable, do not disable auth or fall back to
 Neon. Remove the branch-specific Auth settings to disable sign-in, or return to the last
 isolated Preview to remove the entry point; retain projection and closed-store guards. The original
 Production deployment and domain are unaffected.
+
+## Production activation and rollback
+
+Releasing code alone does not open the owner route. Verify the owner and TOTP in
+Preview first. Configure the exact independent project, a separate restricted
+`horeca_catalog_prod_reader`, and the verified owner Auth bindings as
+Production-only Vercel variables. Then set `HORECA_STORE_ADMIN_ENABLED=1` and
+deploy. The `/admin/store/login` link appears in the storefront footer only
+when the gate and required binding values are present. Verify the exact deployed
+domain, owner login, live catalog, anonymous redirect, and closed legacy admin
+and checkout. Never copy a Preview database credential or point to Neon.
+Rollback: remove the Production flag and redeploy; the public storefront
+stays in isolated projection mode.
+
+The Root Admin pages use the scoped Royal Baltic CRM Dashboard V22 palette
+and locally served Manrope variable font (Latin and Cyrillic). The rest of the
+store keeps its existing typography and colors. Font license and source:
+`public/design/v22/manrope-OFL.txt`, Google Fonts Manrope v23.

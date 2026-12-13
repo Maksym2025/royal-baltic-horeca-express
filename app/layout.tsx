@@ -54,7 +54,7 @@ export default async function Layout({
           <PrivacyProvider>
             <AppHeader showcaseOnly={showcaseOnly} />
             {children}
-            <MarketFooter showcaseOnly={showcaseOnly} storeAdminPreview={storeAdminEnabled()} />
+            <MarketFooter showcaseOnly={showcaseOnly} storeAdminAvailable={storeAdminEnabled()} />
             {!showcaseOnly && process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0" && <SupportChat consultEnabled={process.env.HORECA_CONSULT_ENABLED === "1"}/>}
           </PrivacyProvider>
         </I18nProvider>
