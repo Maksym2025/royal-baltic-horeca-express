@@ -4,12 +4,15 @@ import { isShowcaseProduct } from "@/lib/catalog-visibility";
 import { publicProduct } from "@/lib/public-product";
 import { publicCatalogSource, readPublicCatalogProjection } from "@/lib/server/public-catalog-projection";
 
+import { storeAdminBranch, storeAdminCatalogSource, storeAdminProject } from "@/lib/store-admin-policy";
+
 export const runtime = "nodejs";
 
 export async function GET() {
   const headers = { "Cache-Control": "no-store" };
   try {
-    if (publicCatalogSource(process.env.HORECA_PUBLIC_CATALOG_SOURCE, process.env.VERCEL_ENV) === "projection") {
+    if (publicCatalogSource(storeAdminCatalogSource(), process.env.VERCEL_ENV) === "projection") {
+      if (storeAdminBranch() && process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF !== storeAdminProject) throw new Error("CATALOG_PROJECTION_CONFIG");
       const rows = await readPublicCatalogProjection();
       return Response.json(rows.filter(isShowcaseProduct), { headers });
     }
