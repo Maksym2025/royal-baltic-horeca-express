@@ -7,7 +7,8 @@ export function proxy(request: NextRequest) {
   if (storeAdminEnabled() && storeAdminAllowed(request.nextUrl.pathname, request.method)) {
     const response = NextResponse.next();
     response.headers.set("Cache-Control", "private, no-store");
-    response.headers.set("Referrer-Policy", "no-referrer");
+    // Keep a same-origin Origin header for native Next form submissions.
+    response.headers.set("Referrer-Policy", "same-origin");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   }
