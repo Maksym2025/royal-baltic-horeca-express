@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled, storeAdminProject } from "../lib/store-admin-policy.ts";
+import { isolatedStorefrontRoute } from "../lib/isolated-storefront.ts";
+
+test("requires explicit Preview flag and projection; does not bleed into Production", () => {
+  const active = { HORECA_STORE_ADMIN_PREVIEW: "1", HORECA_PUBLIC_CATALOG_SOURCE: "projection" };
+  assert.equal(storeAdminEnabled({ ...active, VERCEL_ENV: "preview" }), true);
+  assert.equal(storeAdminEnabled({ ...active, VERCEL_ENV: "production" }), false);
+  assert.equal(storeAdminEnabled({ HORECA_STORE_ADMIN_PREVIEW: "1", VERCEL_ENV: "preview" }), false);
+  assert.equal(storeAdminEnabled({ HORECA_PUBLIC_CATALOG_SOURCE: "projection", VERCEL_ENV: "preview" }), false);
+});
+test("exact hosted Preview forces projection even with absent or legacy settings", () => {
+  const branch = { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "feature/horeca-store-admin-supabase" };
+  assert.equal(storeAdminEnabled(branch), true);
+  assert.equal(storeAdminCatalogSource({ ...branch, HORECA_PUBLIC_CATALOG_SOURCE: "legacy" }), "projection");
+  assert.equal(storeAdminEnabled({ ...branch, VERCEL_GIT_COMMIT_REF: "main" }), false);
+  assert.equal(storeAdminEnabled({ ...branch, VERCEL_ENV: "production" }), false);
+});
+test("Production admin requires explicit enable and the entire dedicated setup", () => {
+  const configured = {
+    VERCEL_ENV: "production", HORECA_STORE_ADMIN_ENABLED: "1",
+    HORECA_CATALOG_SUPABASE_PROJECT_REF: storeAdminProject, HORECA_CATALOG_DATABASE_URL: "fixture",
+    HORECA_STORE_ADMIN_PUBLISHABLE_KEY: "fixture", HORECA_STORE_ROOT_ID: "fixture", HORECA_STORE_ROOT_EMAIL: "fixture",
+  };
+  assert.equal(storeAdminEnabled(configured), true);
+  for (const key of ["HORECA_STORE_ADMIN_ENABLED", "HORECA_CATALOG_SUPABASE_PROJECT_REF", "HORECA_CATALOG_DATABASE_URL", "HORECA_STORE_ADMIN_PUBLISHABLE_KEY", "HORECA_STORE_ROOT_ID", "HORECA_STORE_ROOT_EMAIL"]) {
+    assert.equal(storeAdminEnabled({ ...configured, [key]: undefined }), false);
+  }
+  assert.equal(storeAdminEnabled({ ...configured, HORECA_PUBLIC_CATALOG_SOURCE: "legacy" }), false);
+  assert.equal(storeAdminEnabled({ ...configured, HORECA_CATALOG_SUPABASE_PROJECT_REF: "another-project" }), false);
+});
+test("narrow routing exception leaves old admin, catalog writes, and commerce closed", () => {
+  for (const target of ["/admin/store", "/admin/store/login"]) {
+    for (const method of ["GET", "HEAD", "POST"]) assert.equal(storeAdminAllowed(target, method), true);
+    for (const method of ["PATCH", "DELETE", "PUT", "OPTIONS"]) assert.equal(storeAdminAllowed(target, method), false);
+    assert.equal(isolatedStorefrontRoute(target, "GET"), "closed");
+  }
+  for (const target of ["/admin", "/admin/login", "/admin/store/extra", "/api/admin", "/api/orders", "/account", "/checkout", "/api/catalog"]) {
+    assert.equal(storeAdminAllowed(target, "GET"), false);
+    assert.equal(storeAdminAllowed(target, "POST"), false);
+    assert.equal(isolatedStorefrontRoute(target, "POST"), "closed");
+  }
+});

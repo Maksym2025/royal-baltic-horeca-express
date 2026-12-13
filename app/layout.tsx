@@ -3,6 +3,7 @@ import { I18nProvider } from "@/components/i18n-provider";
 import { MarketFooter } from "@/components/market-footer";
 import { SupportChat } from "@/components/support-chat";
 import { AppHeader } from "@/components/app-header";
+import { storeAdminCatalogSource, storeAdminEnabled } from "@/lib/store-admin-policy";
 import { isolatedShowcase } from "@/lib/isolated-storefront";
 import { isLocale } from "@/lib/i18n/dictionaries";
 import { siteTitle, pwaName, siteDescription, openGraphLocale } from "@/lib/site-brand";
@@ -45,7 +46,7 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const locale = await storefrontLocale();
-  const showcaseOnly = isolatedShowcase(process.env.HORECA_PUBLIC_CATALOG_SOURCE, process.env.VERCEL_ENV);
+  const showcaseOnly = isolatedShowcase(storeAdminCatalogSource(), process.env.VERCEL_ENV);
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body>
@@ -53,7 +54,7 @@ export default async function Layout({
           <PrivacyProvider>
             <AppHeader showcaseOnly={showcaseOnly} />
             {children}
-            <MarketFooter showcaseOnly={showcaseOnly} />
+            <MarketFooter showcaseOnly={showcaseOnly} storeAdminAvailable={storeAdminEnabled()} />
             {!showcaseOnly && process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0" && <SupportChat consultEnabled={process.env.HORECA_CONSULT_ENABLED === "1"}/>}
           </PrivacyProvider>
         </I18nProvider>
