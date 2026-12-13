@@ -38,7 +38,7 @@ export default async function StoreAdminPage() {
           <a href="#store-overview">Обзор</a>
           <a href="#store-products">Каталог</a>
           <a href="#store-integrations">Рабочие системы</a>
-          <Link href="/#catalog">Витрина ↗</Link>
+          <Link href="/#catalog">К витрине</Link>
         </nav>
         <div className={styles.dashboard}>
           <section aria-labelledby="store-overview">

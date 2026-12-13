@@ -99,3 +99,9 @@
 .error { color: #802c38; background: #fff0ef; border: 1px solid #edc3c4; border-radius: 8px; padding: .65rem .8rem; }
 .shell :is(a,button,input):focus-visible { outline: 2px solid #166661; outline-offset: 3px; }
 @media (max-width: 700px) { .layout { grid-template-columns: minmax(0, 1fr); } .sidebar { grid-template-columns: repeat(auto-fit,minmax(7.5rem,1fr)); } }
+@media (max-width: 700px) {
+  .table table { min-width: 0; table-layout: fixed; }
+  .table th, .table td { padding: .6rem .45rem; overflow-wrap: anywhere; font-size: .79rem; }
+  .table th:first-child { width: 43%; }
+  .table td:last-child, .table th:last-child { white-space: normal; }
+}
