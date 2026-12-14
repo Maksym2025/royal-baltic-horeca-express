@@ -72,6 +72,15 @@ project-wide bypass secret by default. Subscribe only to:
 `refund.updated` and `refund.failed`.
 Confirm deliverability without bypassing any access or exposing the Preview.
 
+Stripe does not guarantee delivery order. If a cumulative refund receives
+`503 STRIPE_PAYMENT_NOT_READY`, first verify that the original completion is
+recorded in the test order and that the refund was not already applied. If the
+automatic retries end, use the Stripe Sandbox event's original ID and approved
+destination to resend the **same** event. Check one refund entry and, for a
+full refund, one release of test stock. Do not retry by starting another
+Checkout or refund. Record the attempt ID, event ID and delivery result without
+credentials or customer data.
+
 ## Verification
 `node --import tsx --test tests/payment-sandbox.test.mjs` using the `tsx` binary/module
 already present in the checkout (or run with a separately approved test runner). Set

@@ -164,6 +164,36 @@ test("isolated PostgreSQL: idempotency, exact amounts, final item and refund acc
     const finance=await db.query("select kind,count(*)::int count,sum(amount)::int sum from horeca_payment_sandbox.financial_entries group by kind order by kind");
     assert.deepEqual(finance.rows,[{kind:"payment",count:2,sum:3000},{kind:"refund",count:2,sum:1500}]);
 
+    // A cumulative refund carries the actual accounting transition. It can
+    // arrive before the matching completion binds the Stripe payment ID.
+    const reordered = input("p5-zander", 2);
+    const reorderedOrder = await db.transaction(tx=>prepareOrder(tx,reordered,owner));
+    await db.transaction(tx=>bindCheckout(tx,reorderedOrder,{session:"cs_test_Reordered",url:"https://checkout.stripe.com/c/pay/cs_test_Reordered"}));
+    const reorderedPayment = "pi_Reordered";
+    const reorderedRefund = event("RefundBeforePayment",{
+      id:"ch_Reordered", amount:4800, amount_refunded:4800, currency:"eur",
+      livemode:false, payment_intent:reorderedPayment, metadata:{scope:stripeScope,attempt_id:reordered.attemptId},
+    },"charge.refunded");
+    const reorderedCompletion = event("CompleteAfterRefund",session(reordered.attemptId,"cs_test_Reordered",{
+      amount_total:4800, payment_intent:reorderedPayment,
+    }));
+    const reorderedSnapshot = async () => {
+      const o = await byAttempt(db,reordered.attemptId,owner);
+      const stock = (await sandboxCatalog(db)).products.find(x=>x.id==="p5-zander").stock;
+      const ledger = await db.query("select kind, amount from horeca_payment_sandbox.financial_entries where attempt_id=$1 order by kind",[reordered.attemptId]);
+      return [o.status, o.refundedAmount, o.reserved, stock, ledger.rows];
+    };
+    await assert.rejects(() => db.transaction(tx=>applyStripeEvent(tx,reorderedRefund)),{status:503,code:"STRIPE_PAYMENT_NOT_READY"});
+    assert.deepEqual(await reorderedSnapshot(),["pending",0,false,4,[]]);
+    await db.transaction(tx=>applyStripeEvent(tx,reorderedCompletion));
+    assert.deepEqual(await reorderedSnapshot(),["paid",0,true,2,[{kind:"payment",amount:4800}]]);
+    for (let delivery=0;delivery<2;delivery++) {
+      await db.transaction(tx=>applyStripeEvent(tx,reorderedRefund));
+      assert.deepEqual(await reorderedSnapshot(),["refunded",4800,false,4,[
+        {kind:"payment",amount:4800},{kind:"refund",amount:4800},
+      ]]);
+    }
+
     const bank = {...input("p5-zander",2), paymentMethod:"sepa_invoice"};
     const bankOrder = await db.transaction(tx=>prepareOrder(tx,bank,owner));
     const retry = await db.transaction(tx=>prepareOrder(tx,bank,owner));
