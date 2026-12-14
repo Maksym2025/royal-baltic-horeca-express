@@ -134,7 +134,7 @@ export function catalogProjectionRows(
 
 let pool: Pool | undefined;
 
-export async function readPublicCatalogProjection() {
+export async function readPublicCatalogProjection(options: { allowUnpublished?: boolean } = {}) {
   const production = process.env.VERCEL_ENV === "production";
   const projectRef = process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF;
   if (production && projectRef !== productionProject) throw new Error("CATALOG_PROJECTION_CONFIG");
@@ -161,5 +161,6 @@ export async function readPublicCatalogProjection() {
     throw error;
   });
   if (process.env.VERCEL_ENV === "preview") console.info("Catalog projection SQL read succeeded.");
+  if (options.allowUnpublished && rows.length === 0) return [];
   return catalogProjectionRows(rows, Date.now(), process.env.HORECA_CATALOG_IMAGE_HOST, production);
 }
