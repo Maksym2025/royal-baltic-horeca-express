@@ -1,4 +1,5 @@
 import {rehearsal} from "@/lib/rehearsal";
+import {offers} from "@/lib/server/preview-offers";
 import {ExpressHeader} from "@/components/express/shop";
 import { cookies } from "next/headers";
 import { I18nProvider } from "@/components/i18n-provider";
@@ -54,9 +55,9 @@ export default async function Layout({
       <body>
         <I18nProvider initialLocale={locale}>
           <PrivacyProvider>
-            {rehearsal()?<ExpressHeader/>:<AppHeader showcaseOnly={showcaseOnly} />}
+            {rehearsal()?<ExpressHeader offers={await offers()}/>:<AppHeader showcaseOnly={showcaseOnly} />}
             {children}
-            <MarketFooter showcaseOnly={rehearsal() || showcaseOnly} storeAdminAvailable={storeAdminEnabled()} />
+            <MarketFooter showcaseOnly={rehearsal() || showcaseOnly} storeAdminAvailable={!rehearsal() && storeAdminEnabled()} />
             {rehearsal()?<SupportChat checkout/>:!showcaseOnly && process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0" && <SupportChat consultEnabled={process.env.HORECA_CONSULT_ENABLED === "1"}/>}
           </PrivacyProvider>
         </I18nProvider>

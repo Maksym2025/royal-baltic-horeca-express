@@ -11,6 +11,7 @@ export function storeAdminCatalogSource(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export function storeAdminEnabled(env: NodeJS.ProcessEnv = process.env) {
+  if(env.VERCEL_ENV==="preview" && env.VERCEL_GIT_COMMIT_REF==="recovery/horeca-express-commerce" || !env.VERCEL_ENV && !env.VERCEL && env.HORECA_LOCAL_REHEARSAL==="1")return true;
   if (env.VERCEL_ENV === "production") {
     return env.HORECA_STORE_ADMIN_ENABLED === "1"
       && (!env.HORECA_PUBLIC_CATALOG_SOURCE || env.HORECA_PUBLIC_CATALOG_SOURCE === "projection")

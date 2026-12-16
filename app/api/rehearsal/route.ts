@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createHash } from "node:crypto";
 import { rehearsal } from "@/lib/rehearsal";
 import { limit } from "@/lib/express-offers";
-import { sample } from "@/lib/server/rehearsal-catalog";
+import { offers } from "@/lib/server/preview-offers";
 const order = z
   .object({
     key: z.string().uuid(),
@@ -49,8 +49,9 @@ export async function POST(req: Request) {
   let amount = 0,
     weight = 0;
   const seen = new Set<string>();
+  const catalog = await offers();
   for (const line of lines) {
-    const p = sample.find((p) => p.id === line.id);
+    const p = catalog.find((p) => p.id === line.id);
     if (!p || seen.has(p.id) || limit(p) < line.n || p.cents !== line.cents)
       return result(null, 409);
     seen.add(p.id);

@@ -1,8 +1,8 @@
 import {rehearsal} from "@/lib/rehearsal";
-import {sample} from "@/lib/server/rehearsal-catalog";
+import {offers} from "@/lib/server/preview-offers";
 import {ExpressShop} from "@/components/express/shop";
 import { LandingHero } from "@/components/landing-hero";
-export default function HomePage() {
-  if(rehearsal()) return <ExpressShop offers={sample} view="home" />;
+export default async function HomePage() {
+  if(rehearsal()) return <ExpressShop offers={await offers()} view="home" />;
   return <LandingHero showcase />;
 }

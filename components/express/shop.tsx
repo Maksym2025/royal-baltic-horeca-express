@@ -19,13 +19,17 @@ import {
   Truck,
   Snowflake,
   Fish,
-  ChefHat,
+  LayoutGrid,
+  ChevronDown,
+  ShoppingBag,
+  ArrowUpRight,
+  ShieldCheck,
+  List,
   CheckCircle2,
   X,
   Minus,
   Plus,
   Trash2,
-  SlidersHorizontal,
   Globe,
   Thermometer,
 } from "lucide-react";
@@ -38,7 +42,10 @@ import {
   type Receipt,
 } from "@/lib/express-offers";
 import { labels } from "./copy";
+import { heroCopy } from "../hero-copy";
+import "../home-showcase.css";
 import "./shop.css";
+import "./market.css";
 
 const cartKey = "express:test:basket",
   historyKey = "express:test:receipts";
@@ -94,40 +101,83 @@ function useWords() {
     t,
     c,
     money,
-    groups: [c.all, c.fish, c.shell, c.eggs],
+    groups: [c.all, c.fish, c.shell, c.eggs, c.deli],
   };
 }
-export function ExpressHeader() {
-  const { locale, setLocale, c, t } = useWords();
+export function ExpressHeader({ offers }: { offers: Offer[] }) {
+  const { locale, setLocale, c, t, money, groups } = useWords();
   const items = useRecords<Line>(cartKey);
   const query = useSearchParams().get("q") || "";
+  const totals = items.reduce(
+    (a, l) => {
+      const p = offers.find((p) => p.id === l.id);
+      return p
+        ? {
+            boxes: a.boxes + l.n,
+            weight: a.weight + p.kg * l.n,
+            value: a.value + p.cents * l.n,
+          }
+        : a;
+    },
+    { boxes: 0, weight: 0, value: 0 },
+  );
   return (
-    <header className="ex ex-head">
-      <div className="ex-wrap">
-        <Link prefetch={false} href="/" className="ex-logo">
-          <Image src="/images/brand-whale.jpg" alt="" width={48} height={48} />
-          <span>
-            HoReCa Express<small>ROYAL BALTIC</small>
-          </span>
-        </Link>
-        <Link prefetch={false} className="ex-nav" href="/#catalog">
-          {t("catalog")}
-        </Link>
-        <form role="search" action="/#catalog">
-          <button aria-label={t("search")}>
-            <Search size={20} />
-          </button>
-          <input
-            type="search"
-            name="q"
-            key={query}
-            defaultValue={query}
-            placeholder={c.search}
-            aria-label={t("search")}
-          />
-        </form>
+    <header className="rb-header rb-reference-header hx-nav">
+      <Link prefetch={false} href="/" className="rb-reference-brand">
+        <Image
+          unoptimized
+          src="/images/brand-whale.jpg"
+          alt=""
+          width={40}
+          height={40}
+        />
+        <span>
+          <strong>HoReCa Express</strong>
+          <small>Royal Baltic Trade</small>
+        </span>
+      </Link>
+      <details className="rb-header-categories">
+        <summary aria-label={c.cats}>
+          <LayoutGrid size={17} />
+          <span>{c.cats}</span>
+          <ChevronDown size={15} />
+        </summary>
+        <nav aria-label={c.cats}>
+          {groups.map((label, i) => (
+            <a key={i} href={"/?category=" + i + "#catalog"}>
+              {label}
+            </a>
+          ))}
+          {["chilled", "frozen", "salt", "smoke", "coldSmoke", "hotSmoke"].map(
+            (v) => (
+              <a key={v} href={"/?filter=" + v + "#catalog"}>
+                {c[v]}
+              </a>
+            ),
+          )}
+        </nav>
+      </details>
+      <form
+        action="/#catalog"
+        method="get"
+        className="rb-header-search"
+        role="search"
+      >
+        <button type="submit" aria-label={t("search")}>
+          <Search size={18} />
+        </button>
+        <input
+          type="search"
+          name="q"
+          key={query}
+          defaultValue={query}
+          aria-label={t("search")}
+          placeholder={c.search}
+        />
+      </form>
+      <div className="rb-header-locale">
+        <Globe size={17} />
         <label>
-          <Globe size={17} />
           <select
             aria-label={t("language")}
             value={locale}
@@ -142,26 +192,136 @@ export function ExpressHeader() {
             ))}
           </select>
         </label>
-        <a href="/account" aria-label={t("account")}>
-          <UserRound size={21} />
-          <span>{t("account")}</span>
-        </a>
-        <a
-          href="/cart"
-          className="ex-btn"
-          onClick={(e) => {
-            if (document.querySelector("#basket")) {
-              e.preventDefault();
-              window.dispatchEvent(new Event("drawer"));
-            }
-          }}
-        >
-          <ShoppingCart size={20} />
-          <span>{t("cart")}</span>
-          <b aria-live="polite">{items.reduce((a, l) => a + l.n, 0)}</b>
-        </a>
+        <span>· € EUR</span>
       </div>
+      <Link href="/account" className="rb-header-account" aria-label={c.cab}>
+        <UserRound size={21} />
+        <span>{c.cab}</span>
+      </Link>
+      <Link
+        href="/admin/store/login"
+        prefetch={false}
+        className="hx-admin"
+        aria-label={"Admin · " + c.admin}
+        title={c.admin}
+      >
+        <ShieldCheck size={19} />
+        <span>Admin</span>
+      </Link>
+      <a
+        href="/cart"
+        title={t("cart")}
+        className="rb-header-cart"
+        onClick={(e) => {
+          if (document.querySelector("#basket")) {
+            e.preventDefault();
+            window.dispatchEvent(new Event("drawer"));
+          }
+        }}
+      >
+        <ShoppingBag size={23} />
+        <span aria-live="polite">
+          <small>
+            {totals.boxes} {c.box} · {Number(totals.weight.toFixed(3))}{" "}
+            {locale === "ru" ? "кг" : "kg"}
+          </small>
+          <strong>{money(totals.value)}</strong>
+        </span>
+      </a>
     </header>
+  );
+}
+function Captain() {
+  const { locale } = useWords();
+  const hero = heroCopy[locale === "ar" ? "en" : locale];
+  return (
+    <div className="rb-landing rb-home-showcase hx-banner">
+      <section className="rb-ocean-hero rb-captain-hero">
+        <Image
+          unoptimized
+          priority
+          src="/images/captain-clean.jpg"
+          className="rb-ocean-image"
+          alt=""
+          fill
+        />
+        <div className="rb-ocean-action">
+          <p className="rb-eyebrow">{hero.badge}</p>
+          <h1 className="rb-home-hero-title">{hero.title}</h1>
+          <p className="rb-captain-subtitle">{hero.subtitle}</p>
+          <div className="rb-captain-ctas">
+            <a className="rb-captain-secondary rb-catalog-glow" href="#catalog">
+              {hero.secondary}
+              <ArrowUpRight size={20} />
+            </a>
+          </div>
+        </div>
+        <div className="rb-captain-trust">
+          {hero.trust.map((label, i) => {
+            const Icon = [Truck, Thermometer, Fish, Package][i];
+            return (
+              <div key={label}>
+                <Icon size={22} />
+                <span>{label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+function Collection({
+  rows,
+  chef = false,
+  draw,
+}: {
+  rows: Offer[];
+  chef?: boolean;
+  draw: (p: Offer) => React.ReactNode;
+}) {
+  const { c } = useWords();
+  const rail = useRef<HTMLDivElement>(null);
+  if (!rows.length) return null;
+  function slide(direction: number) {
+    const el = rail.current;
+    if (!el) return;
+    const distance = (el.firstElementChild?.clientWidth || 0) + 18;
+    el.scrollTo({
+      left:
+        direction === 1 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+          ? 0
+          : direction === -1 && el.scrollLeft < 2
+            ? el.scrollWidth
+            : el.scrollLeft + distance * direction,
+      behavior: "smooth",
+    });
+  }
+  return (
+    <section className={chef ? "hx-section hx-chefs" : "hx-section"}>
+      <div className="ex-wrap">
+        <div className="hx-title">
+          <div>
+            <small>{chef ? "CHEF’S SELECTION" : "WEEKLY CATCH"}</small>
+            <h2>{chef ? c.chef : c.weekly}</h2>
+            {!chef && <p>{c.weeklySub}</p>}
+          </div>
+          {rows.length > 1 && (
+            <div className="hx-arrows">
+              <button aria-label={c.prevSlide} onClick={() => slide(-1)}>
+                <ArrowLeft size={17} />
+              </button>
+              <button aria-label={c.nextSlide} onClick={() => slide(1)}>
+                <ArrowRight size={17} />
+              </button>
+            </div>
+          )}
+        </div>
+        <div ref={rail} className="hx-rail">
+          {rows.map((p) => draw(p))}
+        </div>
+      </div>
+    </section>
   );
 }
 function Step({
@@ -202,17 +362,19 @@ function Card({
   current,
   add,
   detail = false,
+  promo = false,
 }: {
   p: Offer;
   current: number;
   add: (n: number) => void;
   detail?: boolean;
+  promo?: boolean;
 }) {
-  const { c, money, groups } = useWords();
+  const { c, money, groups, locale } = useWords();
   const [quantity, set] = useState(1);
   const max = limit(p) - current,
     n = Math.max(1, Math.min(quantity, max));
-  const title = c[p.id],
+  const title = p.name || c[p.id],
     url = "/products/" + p.id;
   const state =
     p.status === "expected" ? c.soon : limit(p) ? c.available : c.out;
@@ -227,7 +389,11 @@ function Card({
   );
   const zoom = useRef<HTMLDialogElement>(null);
   return (
-    <article className={detail ? "ex-detail" : "ex-card"}>
+    <article
+      className={
+        promo ? "ex-card hx-promotion" : detail ? "ex-detail" : "ex-card"
+      }
+    >
       <div className="ex-photo">
         {detail ? (
           <button onClick={() => zoom.current?.showModal()}>{photo}</button>
@@ -236,8 +402,13 @@ function Card({
         )}
         <span>
           {p.cold ? <Snowflake size={15} /> : <Thermometer size={15} />}
-          {p.cold ? c.frozen : c.chilled}
+          {p.cold ? c.frozen : c.chilled} {p.temp}
         </span>
+        {p.previous && (
+          <b className="hx-sale">
+            −{Math.round(100 * (1 - p.cents / p.previous))}%
+          </b>
+        )}
       </div>
       {detail && (
         <dialog ref={zoom} className="ex-zoom">
@@ -249,26 +420,32 @@ function Card({
       )}
       <div className="ex-facts">
         <div className="ex-between">
-          <small>{groups[p.group]}</small>
+          <small>
+            {p.sku} · {groups[p.group]}
+          </small>
           <small className={limit(p) ? "ex-green" : "ex-gray"}>● {state}</small>
         </div>
+        {promo && <h2>{c.deal}</h2>}
         {detail ? (
           <>
             <h1>{title}</h1>
-            <p>{c[p.id + "Desc"]}</p>
           </>
         ) : (
           <h3>
             <a href={url}>{title}</a>
           </h3>
         )}
+        <p className="hx-description">{p.description ?? c[p.id + "Desc"]}</p>
         <p>
-          <Package size={16} /> 1 {c.box} · {p.kg} kg {detail && " · " + p.temp}
+          <Package size={16} /> 1 {c.box} · {p.kg}{" "}
+          {locale === "ru" ? "кг" : "kg"}{" "}
+          {p.process && p.process !== "plain" && " · " + c[p.process]}
         </p>
         <div className="ex-between ex-price">
           <strong>
+            {p.previous && <del>{money(p.previous / p.kg)}</del>}
             {p.cents ? money(p.cents / p.kg) : c.ask}
-            {!!p.cents && <small> / kg</small>}
+            {!!p.cents && <small> / {locale === "ru" ? "кг" : "kg"}</small>}
           </strong>
           {!!p.cents && (
             <small>
@@ -276,6 +453,14 @@ function Card({
             </small>
           )}
         </div>
+        {detail && p.photo === "coming-smoked-herring.webp" && (
+          <small>
+            © Christopher Bertram ·{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:Buckling.jpg">
+              Buckling · CC BY-SA 3.0
+            </a>
+          </small>
+        )}
         {detail && max > 0 && (
           <b>
             {n * p.kg} kg · {money(n * p.cents)}
@@ -313,8 +498,19 @@ export function ExpressShop({
   const cart = useRecords<Line>(cartKey),
     history = useRecords<Receipt>(historyKey);
   const drawer = useRef<HTMLDialogElement>(null);
-  const q = useSearchParams().get("q") || "";
-  const [group, filter] = useState(0),
+  const params = useSearchParams();
+  const q = params.get("q") || "";
+  const preset = params.get("filter") || "";
+  const [cold, freeze] = useState(
+    ["chilled", "frozen"].includes(preset) ? preset : "",
+  );
+  const [method, processFilter] = useState(
+    ["salt", "smoke", "coldSmoke", "hotSmoke"].includes(preset) ? preset : "",
+  );
+  const [quick, toggle] = useState(false);
+  const featured = offers.find((p) => p.previous && limit(p));
+
+  const [group, filter] = useState(Number(params.get("category")) || 0),
     [sort, order] = useState("stock"),
     [error, showError] = useState(""),
     [pending, lock] = useState(false),
@@ -348,7 +544,7 @@ export function ExpressShop({
       ...(n > 0 && n <= limit(p) ? [{ id: p.id, n, cents: p.cents }] : []),
     ]);
   }
-  const draw = (p: Offer, detail = false) => {
+  const draw = (p: Offer, detail = false, promo = false) => {
     const count = cart.find((l) => l.id === p.id)?.n || 0;
     return (
       <Card
@@ -356,6 +552,7 @@ export function ExpressShop({
         p={p}
         current={count}
         detail={detail}
+        promo={promo}
         add={(n) => {
           change(p, count + n);
           drawer.current?.showModal();
@@ -363,15 +560,29 @@ export function ExpressShop({
       />
     );
   };
+  const filtered = !!(q || cold || method || group);
   const normalize = (s: string) =>
     s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
   const results = offers
     .filter(
       (p) =>
         p.status !== "withdrawn" &&
-        (!group || group === p.group || group === 4 + p.cold) &&
+        (!group ||
+          group === p.group ||
+          (group === 1 && p.group === 4 && p.id === "smoked")) &&
+        (!cold || cold === (p.cold ? "frozen" : "chilled")) &&
+        (!method ||
+          method === p.process ||
+          (method === "smoke" &&
+            (p.process === "hotSmoke" || p.process === "coldSmoke"))) &&
         normalize(
-          c[p.id] +
+          [
+            p.sku,
+            p.name || c[p.id],
+            p.description ?? c[p.id + "Desc"],
+            p.process ? c[p.process] : "",
+          ].join(" ") +
+            " " +
             " " +
             groups[p.group] +
             " " +
@@ -396,14 +607,14 @@ export function ExpressShop({
             height={72}
           />
           <div>
-            <b>{c[p.id]}</b>
+            <b>{p.name || c[p.id]}</b>
             <p>
               {n} × {p.kg} kg · {money(p.cents * n)}
             </p>
             {edit && (
               <Step
                 value={n}
-                title={c[p.id]}
+                title={p.name || c[p.id]}
                 max={limit(p)}
                 on={(v) => change(p, v)}
               />
@@ -495,7 +706,7 @@ export function ExpressShop({
       <h2>{r.reference}</h2>
       {r.lines.map((l) => (
         <div className="ex-between" key={l.id}>
-          {l.n} × {c[l.id]}
+          {l.n} × {matching(l.id)?.name || c[l.id] || l.id}
           <b>{money(l.n * l.cents)}</b>
         </div>
       ))}
@@ -508,289 +719,295 @@ export function ExpressShop({
   const product = id && matching(id);
   const home = view === "home" || view === "cart";
   return (
-    <main className="ex ex-main">
-      <div className="ex-wrap">
-        {home ? (
+    <main className="hx-root">
+      {home && !q && <Captain />}
+      <div className="ex ex-main">
+        {home && !q && (
           <>
-            <section className="ex-hero">
-              <Image
-                unoptimized
-                priority
-                src="/images/captain-clean.jpg"
-                alt=""
-                fill
-              />
-              <div>
-                <small>ROYAL BALTIC &nbsp; / &nbsp; HoReCa</small>
-                <h1>{c.hero}</h1>
-                <p>{c.sub}</p>
-                <a className="ex-btn" href="#catalog">
-                  {c.go}
-                  <ArrowRight size={19} />
-                </a>
+            <Collection rows={offers.filter((p) => p.weekly)} draw={draw} />
+            {featured && (
+              <div className="ex-wrap hx-deal">
+                {draw(featured, false, true)}
               </div>
-            </section>
-            <div className="ex-perks">
-              <span>
-                <Package />
-                {c.one}
-              </span>
-              <span>
-                <Snowflake />
-                {c.cold}
-              </span>
-              <span>
-                <Truck />
-                {c.shipping}
-              </span>
-              <span>
-                <Fish />
-                {c.pro}
-              </span>
-            </div>
+            )}
+          </>
+        )}
+        <div className="ex-wrap">
+          {home ? (
             <section id="catalog">
-              <div className="ex-between">
-                <h2>{c.catalog}</h2>
-                <small>{c.test}</small>
+              <div className="hx-title">
+                <div>
+                  <small>ROYAL BALTIC</small>
+                  <h2>{c.catalog}</h2>
+                  <p>{c.notes}</p>
+                </div>
+                <div className="hx-mode">
+                  <button aria-pressed={!quick} onClick={() => toggle(false)}>
+                    <LayoutGrid size={16} />
+                    {c.grid}
+                  </button>
+                  <button aria-pressed={quick} onClick={() => toggle(true)}>
+                    <List size={17} />
+                    {c.fast}
+                  </button>
+                </div>
               </div>
               <div className="ex-tools">
                 <div>
-                  {[...groups, c.chilled, c.frozen].map((s, i) => (
+                  {groups.map((label, i) => (
                     <button
                       key={i}
-                      aria-pressed={i === group}
+                      aria-pressed={group === i}
                       onClick={() => filter(i)}
                     >
-                      {s}
+                      {label}
                     </button>
                   ))}
                 </div>
-                <label>
-                  <SlidersHorizontal size={16} />
-                  <select
-                    aria-label={c.sort}
-                    value={sort}
-                    onChange={(e) => order(e.target.value)}
-                  >
-                    <option value="stock">{c.sort}</option>
-                    <option value="price">{c.price} ↑</option>
-                  </select>
-                </label>
+                <div>
+                  <label>
+                    <Snowflake size={15} />
+                    <select
+                      aria-label={c.storage}
+                      value={cold}
+                      onChange={(e) => freeze(e.target.value)}
+                    >
+                      <option value="">{c.storage}</option>
+                      <option value="chilled">{c.chilled}</option>
+                      <option value="frozen">{c.frozen}</option>
+                    </select>
+                  </label>
+                  <label>
+                    <select
+                      aria-label={c.process}
+                      value={method}
+                      onChange={(e) => processFilter(e.target.value)}
+                    >
+                      <option value="">{c.process}</option>
+                      {["salt", "smoke", "coldSmoke", "hotSmoke"].map((v) => (
+                        <option value={v} key={v}>
+                          {c[v]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <select
+                      aria-label={c.sort}
+                      value={sort}
+                      onChange={(e) => order(e.target.value)}
+                    >
+                      <option value="stock">{c.sort}</option>
+                      <option value="price">{c.price} ↑</option>
+                    </select>
+                  </label>
+                </div>
               </div>
-              {q && (
-                <Link
-                  prefetch={false}
-                  href="/#catalog"
-                  onClick={() => filter(0)}
+              {filtered && (
+                <button
                   className="ex-back"
+                  onClick={() => {
+                    if (q) window.location.href = "/#catalog";
+                    else {
+                      filter(0);
+                      freeze("");
+                      processFilter("");
+                      window.history.replaceState(null, "", "/#catalog");
+                    }
+                  }}
                 >
                   {q} · {c.clear}
                   <X size={15} />
+                </button>
+              )}
+              <div className={quick ? "ex-grid hx-quick" : "ex-grid"}>
+                {results.map((p) => draw(p))}
+              </div>
+              {!results.length && <p role="status">{c.none}</p>}
+              <small className="hx-note">
+                {c.test} ·{" "}
+                <Link prefetch={false} href="/admin/store/login">
+                  {c.admin}
+                </Link>
+              </small>
+            </section>
+          ) : (
+            <>
+              <div className="ex-between">
+                <Link prefetch={false} className="ex-back" href="/#catalog">
+                  <ArrowLeft size={17} />
+                  {t("catalog")}
+                </Link>
+                <small>{c.test}</small>
+              </div>
+              {view === "detail" &&
+                (product ? (
+                  <>
+                    {draw(product, true)}
+                    <h2>{c.related}</h2>
+                    <div className="ex-grid">
+                      {offers.filter((p) => p !== product).map((p) => draw(p))}
+                    </div>
+                  </>
+                ) : (
+                  <p>{c.none}</p>
+                ))}
+              {view === "account" && (
+                <div className="ex-narrow ex-stack">
+                  <h1>{t("orders")}</h1>
+                  <p>{c.info}</p>
+                  {history.length ? history.map(review) : c.noorders}
+                </div>
+              )}
+              {view === "checkout" &&
+                (receipt ? (
+                  <div className="ex-narrow ex-stack">
+                    <CheckCircle2 size={48} />
+                    <h1>{c.done}</h1>
+                    {review(receipt)}
+                    <a className="ex-btn" href="/account">
+                      {t("orders")}
+                    </a>
+                  </div>
+                ) : (
+                  <>
+                    <h1>{c.next}</h1>
+                    <div className="ex-check">
+                      {!!lines.length && (
+                        <form
+                          autoComplete="off"
+                          className="ex-panel ex-stack"
+                          onSubmit={submit}
+                        >
+                          <p>{c.info}</p>
+                          <label>
+                            {c.company}
+                            <input
+                              name="company"
+                              required
+                              minLength={2}
+                              maxLength={100}
+                            />
+                          </label>
+                          <label>
+                            Email
+                            <input
+                              name="email"
+                              type="email"
+                              required
+                              maxLength={160}
+                            />
+                          </label>
+                          <label>
+                            {c.country}
+                            <select name="country">
+                              {["FR", "DE", "AT", "CH"].map((k) => (
+                                <option key={k} value={k}>
+                                  {new Intl.DisplayNames(locale, {
+                                    type: "region",
+                                  }).of(k)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>
+                            {c.address}
+                            <input
+                              name="address"
+                              required
+                              minLength={6}
+                              maxLength={240}
+                            />
+                          </label>
+                          <label>
+                            {c.method}
+                            <select
+                              name="method"
+                              onChange={() => showError("")}
+                            >
+                              <option value="invoice">{c.invoice}</option>
+                              <option value="decline">{c.decline}</option>
+                            </select>
+                          </label>
+                          {error && <p role="alert">{c[error]}</p>}
+                          <button
+                            className="ex-btn"
+                            disabled={pending || mismatch}
+                          >
+                            {pending ? "…" : c.submit}
+                          </button>
+                        </form>
+                      )}
+                      <aside className="ex-panel ex-stack">
+                        <div className="ex-between">
+                          <h2>{t("cart")}</h2>
+                          <button onClick={() => drawer.current?.showModal()}>
+                            {c.edit}
+                          </button>
+                        </div>
+                        {basket(false)}
+                      </aside>
+                    </div>
+                  </>
+                ))}
+            </>
+          )}
+          <dialog
+            ref={drawer}
+            id="basket"
+            aria-label={t("cart")}
+            onClick={(e) => {
+              if (
+                e.target === drawer.current &&
+                e.clientX < drawer.current.getBoundingClientRect().left
+              )
+                drawer.current.close();
+            }}
+          >
+            <div className="ex-stack">
+              <div className="ex-between">
+                <h2>{t("cart")}</h2>
+                <button
+                  aria-label={c.close}
+                  onClick={() => drawer.current?.close()}
+                >
+                  <X />
+                </button>
+              </div>
+              <small>{c.test}</small>
+              {basket(true)}
+              {!!lines.length && !mismatch && view !== "checkout" && (
+                <a href="/checkout" className="ex-btn">
+                  {c.next}
+                  <ArrowRight size={18} />
+                </a>
+              )}
+              {view === "checkout" && lines.length ? (
+                <button
+                  className="ex-btn"
+                  onClick={() => drawer.current?.close()}
+                >
+                  {c.next}
+                </button>
+              ) : home ? (
+                <button onClick={() => drawer.current?.close()}>
+                  {c.back}
+                </button>
+              ) : (
+                <Link prefetch={false} href="/#catalog">
+                  {c.back}
                 </Link>
               )}
-              <div className="ex-grid">
-                {results.map((p) => draw(p))}{" "}
-                {!q && !group && (
-                  <section className="ex-chef">
-                    <Image
-                      src="/recipes/salmon-0.webp"
-                      unoptimized
-                      alt=""
-                      width={520}
-                      height={250}
-                    />
-                    <div>
-                      <small>
-                        <ChefHat />
-                        {c.chef}
-                      </small>
-                      <h2>{c.salmon}</h2>
-                      <p>{c.salmonDesc}</p>
-                      <Link prefetch={false} href="/products/salmon">
-                        {c.salmon} <ArrowRight />
-                      </Link>
-                    </div>
-                  </section>
-                )}
-              </div>
-              {!results.length && (
-                <p>
-                  {c.none} ·{" "}
-                  <Link
-                    prefetch={false}
-                    href="/#catalog"
-                    onClick={() => filter(0)}
-                  >
-                    {c.clear}
-                  </Link>
-                </p>
-              )}
-            </section>
-          </>
-        ) : (
-          <>
-            <div className="ex-between">
-              <Link prefetch={false} className="ex-back" href="/#catalog">
-                <ArrowLeft size={17} />
-                {t("catalog")}
-              </Link>
-              <small>{c.test}</small>
             </div>
-            {view === "detail" &&
-              (product ? (
-                <>
-                  {draw(product, true)}
-                  <h2>{c.related}</h2>
-                  <div className="ex-grid">
-                    {offers.filter((p) => p !== product).map((p) => draw(p))}
-                  </div>
-                </>
-              ) : (
-                <p>{c.none}</p>
-              ))}
-            {view === "account" && (
-              <div className="ex-narrow ex-stack">
-                <h1>{t("orders")}</h1>
-                <p>{c.info}</p>
-                {history.length ? history.map(review) : c.noorders}
-              </div>
-            )}
-            {view === "checkout" &&
-              (receipt ? (
-                <div className="ex-narrow ex-stack">
-                  <CheckCircle2 size={48} />
-                  <h1>{c.done}</h1>
-                  {review(receipt)}
-                  <a className="ex-btn" href="/account">
-                    {t("orders")}
-                  </a>
-                </div>
-              ) : (
-                <>
-                  <h1>{c.next}</h1>
-                  <div className="ex-check">
-                    {!!lines.length && (
-                      <form
-                        autoComplete="off"
-                        className="ex-panel ex-stack"
-                        onSubmit={submit}
-                      >
-                        <p>{c.info}</p>
-                        <label>
-                          {c.company}
-                          <input
-                            name="company"
-                            required
-                            minLength={2}
-                            maxLength={100}
-                          />
-                        </label>
-                        <label>
-                          Email
-                          <input
-                            name="email"
-                            type="email"
-                            required
-                            maxLength={160}
-                          />
-                        </label>
-                        <label>
-                          {c.country}
-                          <select name="country">
-                            {["FR", "DE", "AT", "CH"].map((k) => (
-                              <option key={k} value={k}>
-                                {new Intl.DisplayNames(locale, {
-                                  type: "region",
-                                }).of(k)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label>
-                          {c.address}
-                          <input
-                            name="address"
-                            required
-                            minLength={6}
-                            maxLength={240}
-                          />
-                        </label>
-                        <label>
-                          {c.method}
-                          <select name="method" onChange={() => showError("")}>
-                            <option value="invoice">{c.invoice}</option>
-                            <option value="decline">{c.decline}</option>
-                          </select>
-                        </label>
-                        {error && <p role="alert">{c[error]}</p>}
-                        <button
-                          className="ex-btn"
-                          disabled={pending || mismatch}
-                        >
-                          {pending ? "…" : c.submit}
-                        </button>
-                      </form>
-                    )}
-                    <aside className="ex-panel ex-stack">
-                      <div className="ex-between">
-                        <h2>{t("cart")}</h2>
-                        <button onClick={() => drawer.current?.showModal()}>
-                          {c.edit}
-                        </button>
-                      </div>
-                      {basket(false)}
-                    </aside>
-                  </div>
-                </>
-              ))}
-          </>
+          </dialog>
+        </div>
+        {home && !q && (
+          <Collection
+            rows={offers.filter((p) => p.chef).reverse()}
+            chef
+            draw={draw}
+          />
         )}
-        <dialog
-          ref={drawer}
-          id="basket"
-          aria-label={t("cart")}
-          onClick={(e) => {
-            if (
-              e.target === drawer.current &&
-              e.clientX < drawer.current.getBoundingClientRect().left
-            )
-              drawer.current.close();
-          }}
-        >
-          <div className="ex-stack">
-            <div className="ex-between">
-              <h2>{t("cart")}</h2>
-              <button
-                aria-label={c.close}
-                onClick={() => drawer.current?.close()}
-              >
-                <X />
-              </button>
-            </div>
-            <small>{c.test}</small>
-            {basket(true)}
-            {!!lines.length && !mismatch && view !== "checkout" && (
-              <a href="/checkout" className="ex-btn">
-                {c.next}
-                <ArrowRight size={18} />
-              </a>
-            )}
-            {view === "checkout" && lines.length ? (
-              <button
-                className="ex-btn"
-                onClick={() => drawer.current?.close()}
-              >
-                {c.next}
-              </button>
-            ) : home ? (
-              <button onClick={() => drawer.current?.close()}>{c.back}</button>
-            ) : (
-              <Link prefetch={false} href="/#catalog">
-                {c.back}
-              </Link>
-            )}
-          </div>
-        </dialog>
       </div>
     </main>
   );

@@ -1,0 +1,132 @@
+body:has(.rb-editor) {
+  background: #f4f7fb;
+}
+.rb-editor {
+  color-scheme: light;
+  max-width: 1220px;
+  color: #10243e;
+  margin: auto;
+  padding: 36px 4% 100px;
+  font-family: Arial, sans-serif;
+}
+.rb-editor .ed-top,
+.rb-editor button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.ed-top a {
+  margin-inline-start: auto;
+  color: #1462a0;
+}
+.rb-editor h1 {
+  font-size: clamp(23px, 3vw, 34px);
+}
+.rb-editor p,
+.rb-editor small {
+  display: block;
+  color: #506178;
+}
+.rb-editor .ed-columns {
+  display: grid;
+  grid-template-columns: 29% 1fr;
+  gap: 22px;
+  margin-top: 24px;
+}
+.rb-editor aside,
+.rb-editor #editing {
+  background: white;
+  border: 1px solid #d5e0ec;
+  padding: 20px;
+  border-radius: 14px;
+  min-width: 0;
+}
+.rb-editor button {
+  background: #236eac;
+  padding: 12px;
+  color: white;
+  font-size: 15px;
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.rb-editor aside button {
+  width: 100%;
+}
+.rb-editor nav button {
+  margin-top: 5px;
+  color: #12243f;
+  background: white;
+  text-align: left;
+  justify-content: start;
+  padding: 9px;
+  font-size: 14px;
+  flex-wrap: nowrap;
+}
+.rb-editor nav button[aria-pressed="true"],
+.rb-editor nav button:hover,
+.rb-editor #editing button[type="button"] {
+  background: #e8f3fc;
+  color: #153a61;
+}
+.rb-editor img {
+  border-radius: 8px;
+  object-fit: cover;
+  aspect-ratio: 1.55;
+}
+.rb-editor #editing {
+  scroll-margin: 120px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.rb-editor :is(.ed-wide, h2) {
+  grid-column: 1/-1;
+}
+.rb-editor label,
+.rb-editor legend {
+  font-weight: bold;
+  font-size: 14px;
+}
+.rb-editor :is(select, input:not([type="checkbox"]), textarea) {
+  display: block;
+  color: #10243e;
+  border: 1px solid #b5c5d5;
+  border-radius: 7px;
+  padding: 10px;
+  width: 100%;
+  margin-top: 6px;
+  min-height: 44px;
+  font: 16px Arial;
+  background: white;
+}
+.rb-editor fieldset label {
+  display: inline-flex;
+  gap: 8px;
+  margin: 10px 24px 0 0;
+}
+.rb-editor [role="alert"] {
+  color: #a12908;
+}
+.rb-editor aside select {
+  display: none;
+}
+@media (max-width: 850px) {
+  .rb-editor .ed-columns {
+    grid-template-columns: 1fr;
+  }
+  .rb-editor aside select {
+    display: block;
+  }
+  .rb-editor aside nav {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
+  .rb-editor #editing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

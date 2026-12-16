@@ -1,9 +1,9 @@
 import { rehearsal } from "@/lib/rehearsal";
-import { sample } from "@/lib/server/rehearsal-catalog";
+import { offers } from "@/lib/server/preview-offers";
 import { ExpressShop } from "@/components/express/shop";
 import { LiveCommerce } from "@/components/live-commerce";
-export default function Checkout() {
-  if (rehearsal()) return <ExpressShop offers={sample} view="checkout" />;
+export default async function Checkout() {
+  if (rehearsal()) return <ExpressShop offers={await offers()} view="checkout" />;
   return (
     <LiveCommerce
       googleEnabled={Boolean(

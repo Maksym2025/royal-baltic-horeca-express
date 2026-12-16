@@ -85,6 +85,70 @@ const strings = {
 export function labels(locale: Locale) {
   const i = ["fr", "en", "de", "ru", "ar"].indexOf(locale);
   return Object.fromEntries(
-    Object.entries(strings).map(([k, v]) => [k, v.split("|")[i]]),
+    Object.entries({ ...strings, ...recovery }).map(([k, v]) => [
+      k,
+      v.split("|")[i],
+    ]),
   ) as Record<string, string>;
 }
+
+const recovery = {
+  weekly:
+    "Pêche de la semaine et favoris HoReCa|Weekly catch and HoReCa favourites|Wochenfang und HoReCa-Favoriten|Улов недели и хиты HoReCa|صيد الأسبوع ومختارات المطاعم",
+  weeklySub:
+    "Notre sélection de la semaine pour votre carte.|Our weekly selection for your menu.|Unsere Auswahl für Ihre Wochenkarte.|Подборка для меню на эту неделю.|اختيارات الأسبوع لقائمتك",
+  deal: "Offre de la semaine|Weekly special|Angebot der Woche|Акционный товар недели|عرض الأسبوع",
+  catalog:
+    "Catalogue de gros|Wholesale catalogue|Großhandelskatalog|Оптовый каталог|كتالوج الجملة",
+  notes:
+    "Prix au kilo et au carton. Commande par cartons entiers.|Prices per kg and case. Whole cases only.|Preise pro kg und Karton. Nur ganze Kartons.|Цены за килограмм и ящик. Заказ кратно ящику.|سعر الكيلو والصندوق. الطلب بصناديق كاملة",
+  chef: "Sélection du chef et recommandations|Chef’s selection and recommendations|Empfehlungen des Küchenchefs|Выбор шефа и рекомендуемые товары|اختيارات الشيف وتوصياته",
+  cats: "Catégories|Categories|Kategorien|Категории|الفئات",
+  cab: "Espace B2B|B2B account|B2B-Konto|B2B-кабинет|حساب الشركات",
+  search:
+    "Rechercher par référence, poisson ou découpe…|Search SKU, fish or cut…|Artikelnummer, Fisch oder Zuschnitt…|Поиск по артикулу, рыбе или разделке…|ابحث بالرمز أو السمكة أو القطعة",
+  shell: "Fruits de mer|Seafood|Meeresfrüchte|Морепродукты|مأكولات بحرية",
+  eggs: "Œufs et caviar|Roe and caviar|Rogen und Kaviar|Икра|الكافيار",
+  deli: "Épicerie fine de la mer|Seafood delicacies|Feinkost|Морские деликатесы|أطايب البحر",
+  fish: "Poissons|Fish|Fisch|Рыба|أسماك",
+  chilled: "Réfrigéré|Chilled|Gekühlt|Охлаждённые|مبرد",
+  frozen: "Surgelé|Frozen|Tiefgekühlt|Замороженные|مجمد",
+  salt: "Salé|Salted|Gesalzen|Солёные|مملح",
+  coldSmoke:
+    "Fumé à froid|Cold-smoked|Kaltgeräuchert|Холодного копчения|تدخين بارد",
+  hotSmoke:
+    "Fumé à chaud|Hot-smoked|Heißgeräuchert|Горячего копчения|تدخين ساخن",
+  smoke: "Fumé|Smoked|Geräuchert|Копчёные|مدخن",
+  process: "Préparation|Processing|Verarbeitung|Обработка|التجهيز",
+  storage: "Conservation|Storage|Lagerung|Хранение|الحفظ",
+  grid: "Grille|Grid|Raster|Плитка|شبكة",
+  fast: "Commande rapide|Quick order|Schnellbestellung|Быстрый заказ|طلب سريع",
+  box: "carton|case|Karton|ящ.|صندوق",
+  admin: "Administration|Store admin|Verwaltung|Админ-панель|الإدارة",
+  nextSlide: "Suivant|Next|Weiter|Далее|التالي",
+  prevSlide: "Précédent|Previous|Zurück|Назад|السابق",
+  dorade: "Dorade entière|Whole sea bream|Dorade ganz|Дорада целая|دنيس كامل",
+  doradeDesc:
+    "Pour une cuisson entière au four ou au gril.|For whole roasting or grilling.|Zum Grillen oder Backen im Ganzen.|Для запекания целиком или на гриле.|للشواء كاملة",
+  hake: "Merlu surgelé|Frozen hake|Seehecht tiefgekühlt|Хек замороженный|نازلي مجمد",
+  hakeDesc:
+    "Pour les portions panées et les plats mijotés.|For breaded portions or stews.|Für panierte Portionen oder Eintöpfe.|Для порционных блюд и тушения.|للقلي واليخنات",
+  mackerel:
+    "Maquereau entier|Whole mackerel|Makrele ganz|Скумбрия целая|ماكريل كامل",
+  mackerelDesc:
+    "Poisson gras à griller ou à mariner.|Oily fish for grilling or marinating.|Für Grill und Marinaden.|Жирная рыба для гриля и маринадов.|للشواء والتتبيل",
+  fillets:
+    "Filets de poisson blanc|White fish fillets|Weißfischfilets|Филе белой рыбы|فيليه سمك أبيض",
+  filletsDesc:
+    "Pour la cuisson vapeur ou à la poêle.|For steaming or pan frying.|Zum Dünsten oder Braten.|Для жарки или приготовления на пару.|للطهي بالبخار أو القلي",
+  salted: "Hareng salé|Salted herring|Salzhering|Сельдь солёная|رنجة مملحة",
+  saltedDesc:
+    "Pour les entrées froides et les salades.|For cold starters and salads.|Für Vorspeisen und Salate.|Для холодных закусок и салатов.|للسلطات والمقبلات",
+  hot: "Hareng fumé à chaud|Hot-smoked herring|Bückling|Сельдь горячего копчения|رنجة مدخنة على الساخن",
+  hotDesc:
+    "Pour les assiettes de poisson fumé.|For smoked fish platters.|Für Räucherfischplatten.|Для рыбных тарелок и закусок.|لأطباق السمك المدخن",
+  smoked:
+    "Saumon fumé à froid|Cold-smoked salmon|Lachs kaltgeräuchert|Лосось холодного копчения|سلمون مدخن على البارد",
+  smokedDesc:
+    "En tranches pour les buffets et les petits déjeuners.|Sliced for buffets and breakfast service.|In Scheiben für das Frühstücksbuffet.|Нарезка для завтраков и фуршетов.|شرائح للفطور والبوفيه",
+};

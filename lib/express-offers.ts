@@ -1,5 +1,12 @@
 import { catalogCartonLimit } from "./catalog-purchase";
 export type Offer = {
+  sku?: string;
+  name?: string;
+  description?: string;
+  weekly?: boolean;
+  chef?: boolean;
+  previous?: number;
+  process?: "salt" | "coldSmoke" | "hotSmoke" | "plain";
   id: string;
   photo: string;
   group: number;
