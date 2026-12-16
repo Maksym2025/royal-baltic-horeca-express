@@ -66,7 +66,7 @@ export function SupportChat({consultEnabled=false,checkout=false}:{consultEnable
   }
 
   return (
-    <div className={styles.root}>
+    <div className={checkout ? styles.root+" "+styles.docked : styles.root}>
       <button ref={launcher} type="button" className={styles.launcher} onClick={openChat}
         aria-controls={id} aria-haspopup="dialog" aria-expanded={open} aria-label={copy.open}>
         <MessageCircle size={25} aria-hidden="true" />

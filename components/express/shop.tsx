@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
   useState,
@@ -98,18 +100,19 @@ function useWords() {
 export function ExpressHeader() {
   const { locale, setLocale, c, t } = useWords();
   const items = useRecords<Line>(cartKey);
+  const query = useSearchParams().get("q") || "";
   return (
     <header className="ex ex-head">
       <div className="ex-wrap">
-        <a href="/" className="ex-logo">
+        <Link prefetch={false} href="/" className="ex-logo">
           <Image src="/images/brand-whale.jpg" alt="" width={48} height={48} />
           <span>
             HoReCa Express<small>ROYAL BALTIC</small>
           </span>
-        </a>
-        <a className="ex-nav" href="/#catalog">
+        </Link>
+        <Link prefetch={false} className="ex-nav" href="/#catalog">
           {t("catalog")}
-        </a>
+        </Link>
         <form role="search" action="/#catalog">
           <button aria-label={t("search")}>
             <Search size={20} />
@@ -117,6 +120,8 @@ export function ExpressHeader() {
           <input
             type="search"
             name="q"
+            key={query}
+            defaultValue={query}
             placeholder={c.search}
             aria-label={t("search")}
           />
@@ -144,7 +149,6 @@ export function ExpressHeader() {
         <a
           href="/cart"
           className="ex-btn"
-          aria-label={t("cart")}
           onClick={(e) => {
             if (document.querySelector("#basket")) {
               e.preventDefault();
@@ -309,8 +313,8 @@ export function ExpressShop({
   const cart = useRecords<Line>(cartKey),
     history = useRecords<Receipt>(historyKey);
   const drawer = useRef<HTMLDialogElement>(null);
-  const [q, setQ] = useState(""),
-    [group, filter] = useState(0),
+  const q = useSearchParams().get("q") || "";
+  const [group, filter] = useState(0),
     [sort, order] = useState("stock"),
     [error, showError] = useState(""),
     [pending, lock] = useState(false),
@@ -318,12 +322,6 @@ export function ExpressShop({
   useEffect(() => {
     const open = () => drawer.current?.showModal();
     window.addEventListener("drawer", open);
-    const query = new URLSearchParams(location.search).get("q");
-    if (query) {
-      setQ(query);
-      const input = document.querySelector<HTMLInputElement>(".ex-head input");
-      if (input) input.value = query;
-    }
     if (location.pathname === "/cart") open();
     return () => window.removeEventListener("drawer", open);
   }, []);
@@ -580,48 +578,62 @@ export function ExpressShop({
                 </label>
               </div>
               {q && (
-                <a href="/#catalog" className="ex-back">
+                <Link
+                  prefetch={false}
+                  href="/#catalog"
+                  onClick={() => filter(0)}
+                  className="ex-back"
+                >
                   {q} · {c.clear}
                   <X size={15} />
-                </a>
+                </Link>
               )}
-              <div className="ex-grid">{results.map((p) => draw(p))}</div>
+              <div className="ex-grid">
+                {results.map((p) => draw(p))}{" "}
+                {!q && !group && (
+                  <section className="ex-chef">
+                    <Image
+                      src="/recipes/salmon-0.webp"
+                      unoptimized
+                      alt=""
+                      width={520}
+                      height={250}
+                    />
+                    <div>
+                      <small>
+                        <ChefHat />
+                        {c.chef}
+                      </small>
+                      <h2>{c.salmon}</h2>
+                      <p>{c.salmonDesc}</p>
+                      <Link prefetch={false} href="/products/salmon">
+                        {c.salmon} <ArrowRight />
+                      </Link>
+                    </div>
+                  </section>
+                )}
+              </div>
               {!results.length && (
                 <p>
-                  {c.none} · <a href="/#catalog">{c.clear}</a>
+                  {c.none} ·{" "}
+                  <Link
+                    prefetch={false}
+                    href="/#catalog"
+                    onClick={() => filter(0)}
+                  >
+                    {c.clear}
+                  </Link>
                 </p>
               )}
             </section>
-            {!q && !group && (
-              <section className="ex-chef">
-                <Image
-                  src="/recipes/salmon-0.webp"
-                  unoptimized
-                  alt=""
-                  width={520}
-                  height={250}
-                />
-                <div>
-                  <small>
-                    <ChefHat />
-                    {c.chef}
-                  </small>
-                  <h2>{c.salmon}</h2>
-                  <p>{c.salmonDesc}</p>
-                  <a href="/products/salmon">
-                    {c.salmon} <ArrowRight />
-                  </a>
-                </div>
-              </section>
-            )}
           </>
         ) : (
           <>
             <div className="ex-between">
-              <a className="ex-back" href="/#catalog">
+              <Link prefetch={false} className="ex-back" href="/#catalog">
                 <ArrowLeft size={17} />
                 {t("catalog")}
-              </a>
+              </Link>
               <small>{c.test}</small>
             </div>
             {view === "detail" &&
@@ -658,7 +670,11 @@ export function ExpressShop({
                   <h1>{c.next}</h1>
                   <div className="ex-check">
                     {!!lines.length && (
-                      <form className="ex-panel ex-stack" onSubmit={submit}>
+                      <form
+                        autoComplete="off"
+                        className="ex-panel ex-stack"
+                        onSubmit={submit}
+                      >
                         <p>{c.info}</p>
                         <label>
                           {c.company}
@@ -701,7 +717,7 @@ export function ExpressShop({
                         </label>
                         <label>
                           {c.method}
-                          <select name="method">
+                          <select name="method" onChange={() => showError("")}>
                             <option value="invoice">{c.invoice}</option>
                             <option value="decline">{c.decline}</option>
                           </select>
@@ -769,7 +785,9 @@ export function ExpressShop({
             ) : home ? (
               <button onClick={() => drawer.current?.close()}>{c.back}</button>
             ) : (
-              <a href="/#catalog">{c.back}</a>
+              <Link prefetch={false} href="/#catalog">
+                {c.back}
+              </Link>
             )}
           </div>
         </dialog>

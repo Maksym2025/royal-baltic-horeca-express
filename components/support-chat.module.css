@@ -167,3 +167,16 @@
 .liveLog { max-height: min(28vh, 220px); overflow-y: auto; display: grid; gap: 5px; }
 .liveStart { border: 1px solid #0a6a6d; border-radius: 8px; padding: 7px 10px; color: #075357; background: #e6f4f1; }
 .liveStart:focus-visible { outline: 2px solid #075357; outline-offset: 3px; }
+
+.docked .launcher {
+  z-index: 45;
+  inset-block: 20px auto;
+  inset-inline-end: max(4%, calc((100% - 1360px) / 2));
+  inline-size: 42px;
+  block-size: 42px;
+  box-shadow: none;
+  background: #0c264b;
+}
+@media (max-width: 720px) {
+  .docked .launcher { inset-block-start: 58px; }
+}

@@ -1,24 +1,47 @@
-import {rehearsal} from "./lib/rehearsal";
+import { rehearsal } from "./lib/rehearsal";
 import { NextResponse, type NextRequest } from "next/server";
-import { storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled } from "./lib/store-admin-policy";
-import { isolatedShowcase, isolatedStorefrontRoute } from "./lib/isolated-storefront";
+import {
+  storeAdminAllowed,
+  storeAdminCatalogSource,
+  storeAdminEnabled,
+} from "./lib/store-admin-policy";
+import {
+  isolatedShowcase,
+  isolatedStorefrontRoute,
+} from "./lib/isolated-storefront";
 
 export function proxy(request: NextRequest) {
   if (rehearsal()) {
-    const path=request.nextUrl.pathname
-    const read=["GET","HEAD"].includes(request.method)
-    if ((read && ["/account","/cart","/checkout"].includes(path)) ||
-        (path==="/api/rehearsal" && request.method==="POST") ||
-        (path!=="/api/catalog" && isolatedStorefrontRoute(path,request.method)==="allow")) {
-      const response=NextResponse.next()
-      response.headers.set("X-Robots-Tag","noindex, nofollow")
-      response.headers.set("Cache-Control","private, no-store")
-      return response
+    const path = request.nextUrl.pathname;
+    const read = ["GET", "HEAD"].includes(request.method);
+    if (read && path === "/live")
+      return NextResponse.redirect(new URL("/#catalog", request.url));
+    if (
+      (read &&
+        [
+          "/account",
+          "/cart",
+          "/checkout",
+          "/privacy/request",
+          "/recipes/salmon-0.webp",
+        ].includes(path)) ||
+      (path === "/api/rehearsal" && request.method === "POST") ||
+      (path !== "/api/catalog" &&
+        isolatedStorefrontRoute(path, request.method) === "allow")
+    ) {
+      const response = NextResponse.next();
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
     }
-    return NextResponse.json(null,{status:404})
+    return NextResponse.json(null, { status: 404 });
   }
-  if (!isolatedShowcase(storeAdminCatalogSource(), process.env.VERCEL_ENV)) return NextResponse.next();
-  if (storeAdminEnabled() && storeAdminAllowed(request.nextUrl.pathname, request.method)) {
+  if (!isolatedShowcase(storeAdminCatalogSource(), process.env.VERCEL_ENV))
+    return NextResponse.next();
+  if (
+    storeAdminEnabled() &&
+    storeAdminAllowed(request.nextUrl.pathname, request.method)
+  ) {
     const response = NextResponse.next();
     response.headers.set("Cache-Control", "private, no-store");
     // Keep a same-origin Origin header for native Next form submissions.
@@ -26,7 +49,10 @@ export function proxy(request: NextRequest) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   }
-  const result = isolatedStorefrontRoute(request.nextUrl.pathname, request.method);
+  const result = isolatedStorefrontRoute(
+    request.nextUrl.pathname,
+    request.method,
+  );
   if (result === "allow") return NextResponse.next();
   const headers = { "Cache-Control": "no-store" };
   if (result === "anonymous") return NextResponse.json(null, { headers });
@@ -35,10 +61,20 @@ export function proxy(request: NextRequest) {
     target.hash = "catalog";
     return NextResponse.redirect(target, { status: 307, headers });
   }
-  if (request.nextUrl.pathname === "/api" || request.nextUrl.pathname.startsWith("/api/")) {
-    return NextResponse.json({ error: "STOREFRONT_NOT_OPEN" }, { status: 503, headers });
+  if (
+    request.nextUrl.pathname === "/api" ||
+    request.nextUrl.pathname.startsWith("/api/")
+  ) {
+    return NextResponse.json(
+      { error: "STOREFRONT_NOT_OPEN" },
+      { status: 503, headers },
+    );
   }
-  return new NextResponse("HoReCa Express — Boutique non ouverte / Store not open.", {
-    status: 503, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
-  });
+  return new NextResponse(
+    "HoReCa Express — Boutique non ouverte / Store not open.",
+    {
+      status: 503,
+      headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
+    },
+  );
 }

@@ -748,3 +748,61 @@ body:has(#basket[open]) {
     padding-top: 145px;
   }
 }
+
+.ex-head .ex-wrap {
+  padding-inline-end: 58px;
+}
+.ex-chef {
+  grid-column: span 3;
+  margin: 0;
+}
+.ex-chef img {
+  height: 100%;
+  min-height: 280px;
+}
+.ex-chef > div {
+  padding: 32px;
+}
+@media (max-width: 1180px) {
+  .ex-chef {
+    grid-column: span 1;
+    grid-template-columns: 1fr;
+  }
+  .ex-chef img {
+    min-height: 0;
+    height: 200px;
+  }
+  .ex-chef > div {
+    padding: 18px;
+  }
+}
+@media (max-width: 720px) {
+  .ex-head .ex-wrap {
+    padding-inline-end: 0;
+  }
+  .ex-head form {
+    flex-basis: calc(100% - 54px);
+    margin-inline-end: 54px;
+  }
+}
+.ex input:focus-visible,
+.ex select:focus-visible {
+  outline: 2px solid #075cc4;
+  outline-offset: 1px;
+}
+.ex-hero img {
+  object-position: 50% 23%;
+}
+@media (max-width: 940px) {
+  .ex-hero img {
+    object-position: 25% 30%;
+  }
+}
+@media (max-width: 720px) {
+  .ex-hero img {
+    object-position: 26% top;
+  }
+}
+@media (max-width:1180px){
+  .ex-head a.ex-btn:not(.ex-logo) span{display:block;position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
+}
