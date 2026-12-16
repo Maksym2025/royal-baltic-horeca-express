@@ -1,8 +1,22 @@
+import {rehearsal} from "./lib/rehearsal";
 import { NextResponse, type NextRequest } from "next/server";
 import { storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled } from "./lib/store-admin-policy";
 import { isolatedShowcase, isolatedStorefrontRoute } from "./lib/isolated-storefront";
 
 export function proxy(request: NextRequest) {
+  if (rehearsal()) {
+    const path=request.nextUrl.pathname
+    const read=["GET","HEAD"].includes(request.method)
+    if ((read && ["/account","/cart","/checkout"].includes(path)) ||
+        (path==="/api/rehearsal" && request.method==="POST") ||
+        (path!=="/api/catalog" && isolatedStorefrontRoute(path,request.method)==="allow")) {
+      const response=NextResponse.next()
+      response.headers.set("X-Robots-Tag","noindex, nofollow")
+      response.headers.set("Cache-Control","private, no-store")
+      return response
+    }
+    return NextResponse.json(null,{status:404})
+  }
   if (!isolatedShowcase(storeAdminCatalogSource(), process.env.VERCEL_ENV)) return NextResponse.next();
   if (storeAdminEnabled() && storeAdminAllowed(request.nextUrl.pathname, request.method)) {
     const response = NextResponse.next();

@@ -20,7 +20,7 @@ type Turn = {
 const maxQuestion = 360;
 const maxTurns = 12;
 
-export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
+export function SupportChat({consultEnabled=false,checkout=false}:{consultEnabled?:boolean;checkout?:boolean}) {
   const { locale } = useI18n();
   const pathname = usePathname();
   const copy = supportCopy[locale];
@@ -35,7 +35,7 @@ export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
   const [turns, setTurns] = useState<Turn[]>([]);
 
   // Avoid covering account entry, checkout controls, or internal screens.
-  if (!pathname || !(/^\/(?:$|live\/?$|products\/[^/]+\/?$|recipes(?:\/[^/]+)?\/?$)/.test(pathname))) return null;
+  if (!pathname || !((checkout && pathname==="/checkout") || /^\/(?:$|live\/?$|products\/[^/]+\/?$|recipes(?:\/[^/]+)?\/?$)/.test(pathname))) return null;
 
   function openChat() {
     const panel = dialog.current;
