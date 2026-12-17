@@ -1,3 +1,4 @@
+import {rehearsal} from "@/lib/rehearsal";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -21,6 +22,7 @@ export default async function StoreAdminSignIn({ searchParams }: { searchParams:
         <h1 id="root-sign-in">Вход Root Admin</h1>
         <p className={styles.description}>Отдельный вход владельца. Покупатели не получают доступ к панели.</p>
       </div>
+      {rehearsal()&&<Link className={styles.button} href="/admin/store/preview">Редактор тестовой витрины</Link>}
       {!config ? <p className={styles.error}>Вход ещё не настроен в этой среде.</p> : <>
         {query.error === "1" && <p className={styles.error} role="alert">Вход не подтверждён. Проверьте данные и повторите попытку.</p>}
         {mfa ? <form action={verify} className={styles.form}>

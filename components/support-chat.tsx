@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { useI18n } from "./i18n-provider";
 import {
@@ -20,7 +20,7 @@ type Turn = {
 const maxQuestion = 360;
 const maxTurns = 12;
 
-export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
+export function SupportChat({consultEnabled=false,checkout=false}:{consultEnabled?:boolean;checkout?:boolean}) {
   const { locale } = useI18n();
   const pathname = usePathname();
   const copy = supportCopy[locale];
@@ -34,8 +34,26 @@ export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
 
+  // Keep the floating launcher clear of ordering controls on narrow screens.
+  useEffect(()=>{
+    const button=launcher.current;
+    if(!checkout||!button)return;
+    let frame=0
+    const reposition=()=>{
+      frame=0
+      const rect=button.getBoundingClientRect()
+      const bottom=window.innerHeight-16
+      const controls=Array.from(document.querySelectorAll(".hx-root button,.hx-root select,.hx-root .ex-btn,.hx-root .hx-description,.hx-root .ex-price")).map(el=>el.getBoundingClientRect()).filter(r=>r.right>rect.left-3&&r.left<rect.right+3&&r.bottom>bottom-310&&r.top<bottom)
+      let shift=0
+      for(;shift<240;shift+=12)if(!controls.some(r=>r.top<bottom-shift+5&&r.bottom>bottom-shift-rect.height-5))break
+      button.style.transform=shift>0&&shift<240?"translateY(-"+shift+"px)":""
+    }
+    const update=()=>{if(!frame)frame=requestAnimationFrame(reposition)}
+    update(); window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update)
+    return ()=>{window.removeEventListener("scroll",update);window.removeEventListener("resize",update);cancelAnimationFrame(frame)}
+  },[checkout,pathname])
   // Avoid covering account entry, checkout controls, or internal screens.
-  if (!pathname || !(/^\/(?:$|live\/?$|products\/[^/]+\/?$|recipes(?:\/[^/]+)?\/?$)/.test(pathname))) return null;
+  if (!pathname || !((checkout && pathname==="/checkout") || /^\/(?:$|live\/?$|products\/[^/]+\/?$|recipes(?:\/[^/]+)?\/?$)/.test(pathname))) return null;
 
   function openChat() {
     const panel = dialog.current;
