@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Gallery, Frame } from "./photos";
+import { ranked } from "@/lib/express-offers";
 import Image from "next/image";
 import {
   useState,
@@ -325,11 +327,13 @@ function Collection({
   );
 }
 function Step({
+  min = 1,
   value,
   max,
   on,
   title,
 }: {
+  min?: number;
   value: number;
   max: number;
   on: (n: number) => void;
@@ -339,7 +343,7 @@ function Step({
     <div className="ex-step">
       <button
         type="button"
-        disabled={value <= 1}
+        disabled={value <= min}
         aria-label={"− " + title}
         onClick={() => on(value - 1)}
       >
@@ -371,23 +375,14 @@ function Card({
   promo?: boolean;
 }) {
   const { c, money, groups, locale } = useWords();
+  const min = current ? 1 : p.minimum || 1;
   const [quantity, set] = useState(1);
   const max = limit(p) - current,
-    n = Math.max(1, Math.min(quantity, max));
+    n = Math.max(min, Math.min(quantity, max));
   const title = p.name || c[p.id],
     url = "/products/" + p.id;
   const state =
     p.status === "expected" ? c.soon : limit(p) ? c.available : c.out;
-  const photo = (
-    <Image
-      unoptimized
-      src={"/images/" + p.photo}
-      alt={title}
-      width={640}
-      height={440}
-    />
-  );
-  const zoom = useRef<HTMLDialogElement>(null);
   return (
     <article
       className={
@@ -395,11 +390,7 @@ function Card({
       }
     >
       <div className="ex-photo">
-        {detail ? (
-          <button onClick={() => zoom.current?.showModal()}>{photo}</button>
-        ) : (
-          <a href={url}>{photo}</a>
-        )}
+        <Gallery p={p} title={title} detail={detail} />
         <span>
           {p.cold ? <Snowflake size={15} /> : <Thermometer size={15} />}
           {p.cold ? c.frozen : c.chilled} {p.temp}
@@ -410,14 +401,6 @@ function Card({
           </b>
         )}
       </div>
-      {detail && (
-        <dialog ref={zoom} className="ex-zoom">
-          <button onClick={() => zoom.current?.close()} aria-label={c.close}>
-            <X />
-          </button>
-          {photo}
-        </dialog>
-      )}
       <div className="ex-facts">
         <div className="ex-between">
           <small>
@@ -444,7 +427,7 @@ function Card({
         <div className="ex-between ex-price">
           <strong>
             {p.previous && <del>{money(p.previous / p.kg)}</del>}
-            {p.cents ? money(p.cents / p.kg) : c.ask}
+            {p.cents ? money(p.unit ?? p.cents / p.kg) : c.ask}
             {!!p.cents && <small> / {locale === "ru" ? "кг" : "kg"}</small>}
           </strong>
           {!!p.cents && (
@@ -453,21 +436,46 @@ function Card({
             </small>
           )}
         </div>
-        {detail && p.photo === "coming-smoked-herring.webp" && (
-          <small>
-            © Christopher Bertram ·{" "}
-            <a href="https://commons.wikimedia.org/wiki/File:Buckling.jpg">
-              Buckling · CC BY-SA 3.0
-            </a>
-          </small>
+        <p className="pf-min">
+          {c.minimum} {p.minimum || 1} {c.box} ·{" "}
+          {Number(((p.minimum || 1) * p.kg).toFixed(3))} kg ·{" "}
+          {p.cents ? money((p.minimum || 1) * p.cents) : c.ask}
+        </p>
+        {detail && (
+          <>
+            {[
+              p.species,
+              p.origin,
+              p.size,
+              p.method ? c[p.method] : "",
+              p.expiry ? p.expiry + " " + c.days : "",
+              p.allergens ? c.allergens + " · " + p.allergens : "",
+            ]
+              .filter(Boolean)
+              .map((v, i) => (
+                <p key={i}>{v}</p>
+              ))}
+          </>
         )}
+        {detail &&
+          (p.gallery?.some((s) => s.file === "coming-smoked-herring.webp") ??
+            p.photo === "coming-smoked-herring.webp") && (
+            <small>
+              © Christopher Bertram ·{" "}
+              <a href="https://commons.wikimedia.org/wiki/File:Buckling.jpg">
+                Buckling · CC BY-SA 3.0
+              </a>
+            </small>
+          )}
         {detail && max > 0 && (
           <b>
             {n * p.kg} kg · {money(n * p.cents)}
           </b>
         )}
         <div className="ex-row">
-          {max > 0 && <Step title={title} value={n} max={max} on={set} />}
+          {max > 0 && (
+            <Step min={min} title={title} value={n} max={max} on={set} />
+          )}
           <button className="ex-btn" disabled={max <= 0} onClick={() => add(n)}>
             {max > 0 ? (
               <>
@@ -486,7 +494,7 @@ function Card({
   );
 }
 export function ExpressShop({
-  offers,
+  offers: source,
   view,
   id,
 }: {
@@ -508,6 +516,14 @@ export function ExpressShop({
     ["salt", "smoke", "coldSmoke", "hotSmoke"].includes(preset) ? preset : "",
   );
   const [quick, toggle] = useState(false);
+  const offers: Offer[] = source.map((p) => {
+    const tr = p.translations?.[locale];
+    return {
+      ...p,
+      name: tr?.name || p.name || c[p.id],
+      description: tr?.description ?? (p.description || c[p.id + "Desc"]),
+    };
+  });
   const featured = offers.find((p) => p.previous && limit(p));
 
   const [group, filter] = useState(Number(params.get("category")) || 0),
@@ -530,7 +546,10 @@ export function ExpressShop({
   });
   const mismatch =
     lines.length !== cart.length ||
-    lines.some(({ p, n }, i) => n > limit(p) || p.cents !== cart[i].cents);
+    lines.some(
+      ({ p, n }, i) =>
+        n < (p.minimum || 1) || n > limit(p) || p.cents !== cart[i].cents,
+    );
   const weight = lines.reduce((a, { p, n }) => a + p.kg * n, 0),
     amount = lines.reduce((a, { p, n }) => a + p.cents * n, 0);
   function update(data: Line[]) {
@@ -541,7 +560,9 @@ export function ExpressShop({
   function change(p: Offer, n: number) {
     update([
       ...cart.filter((l) => l.id !== p.id),
-      ...(n > 0 && n <= limit(p) ? [{ id: p.id, n, cents: p.cents }] : []),
+      ...(n >= (p.minimum || 1) && n <= limit(p)
+        ? [{ id: p.id, n, cents: p.cents }]
+        : []),
     ]);
   }
   const draw = (p: Offer, detail = false, promo = false) => {
@@ -563,8 +584,8 @@ export function ExpressShop({
   const filtered = !!(q || cold || method || group);
   const normalize = (s: string) =>
     s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-  const results = offers
-    .filter(
+  const results = ranked(
+    offers.filter(
       (p) =>
         p.status !== "withdrawn" &&
         (!group ||
@@ -588,31 +609,46 @@ export function ExpressShop({
             " " +
             (p.cold ? c.frozen : c.chilled),
         ).includes(normalize(q.trim())),
-    )
-    .sort(
-      (a, b) =>
-        Number(!!limit(b)) - Number(!!limit(a)) ||
-        (sort === "price" ? a.cents / a.kg - b.cents / b.kg : 0),
-    );
+    ),
+    group,
+    new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
+      new Date(),
+    ),
+  ).sort(
+    (a, b) =>
+      Number(!!limit(b)) - Number(!!limit(a)) ||
+      (sort === "price" ? a.cents / a.kg - b.cents / b.kg : 0),
+  );
   const basket = (edit: boolean) => (
     <div className="ex-stack">
       {!cart.length && <p>{c.empty}</p>}
       {lines.map(({ p, n }) => (
         <div key={p.id} className="ex-line">
-          <Image
-            unoptimized
-            src={"/images/" + p.photo}
-            alt=""
-            width={76}
-            height={72}
-          />
+          <div style={{ width: 78, height: 64, flexShrink: 0 }}>
+            <Frame
+              s={
+                p.gallery?.[0] || {
+                  file: p.photo,
+                  x: 0,
+                  y: 0,
+                  fit: true,
+                  scale: 100,
+                }
+              }
+              title=""
+            />
+          </div>
           <div>
             <b>{p.name || c[p.id]}</b>
+            <small style={{ display: "block" }}>
+              {c.minimum} {p.minimum || 1} {c.box}
+            </small>
             <p>
               {n} × {p.kg} kg · {money(p.cents * n)}
             </p>
             {edit && (
               <Step
+                min={p.minimum || 1}
                 value={n}
                 title={p.name || c[p.id]}
                 max={limit(p)}
@@ -622,7 +658,7 @@ export function ExpressShop({
           </div>
           {edit && (
             <button
-              aria-label={c.remove + " " + c[p.id]}
+              aria-label={c.remove + " " + p.name}
               onClick={() => change(p, 0)}
             >
               <Trash2 size={19} />
@@ -641,7 +677,7 @@ export function ExpressShop({
                   .filter(({ p }) => limit(p))
                   .map(({ p, n }) => ({
                     id: p.id,
-                    n: Math.min(limit(p), n),
+                    n: Math.max(p.minimum || 1, Math.min(limit(p), n)),
                     cents: p.cents,
                   })),
               )

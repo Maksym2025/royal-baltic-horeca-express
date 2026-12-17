@@ -25,6 +25,12 @@ export async function applyOffers(
   const parsed = schema.safeParse(data);
   if (!parsed.success) return "invalid";
   if (mode === "shared") {
+    if (
+      parsed.data.some((p) =>
+        p.gallery?.some((s) => s.file.startsWith("local-")),
+      )
+    )
+      return "invalid";
     const token = sharedToken();
     if (!token || !(await hasStoreAdmin())) return "closed";
     try {
@@ -43,7 +49,11 @@ export async function applyOffers(
   }
   if (mode !== "draft") return "closed";
   const value = pack(parsed.data);
-  if (value.length > 3700) return "large";
+  if (
+    value.length > 3700 ||
+    Buffer.byteLength(JSON.stringify(parsed.data)) > 90000
+  )
+    return "large";
   jar.set(key, value, {
     httpOnly: true,
     secure: !!process.env.VERCEL,

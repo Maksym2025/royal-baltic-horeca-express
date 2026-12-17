@@ -1,7 +1,15 @@
 "use client";
+import { Frame, storage } from "./photos";
+import {
+  shot,
+  carton,
+  limit,
+  type Translation,
+  type Shot,
+} from "@/lib/express-offers";
+import { ChevronLeft, ChevronRight, Plus, Check, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { applyOffers } from "@/app/admin/store/preview/actions";
 import { logout } from "@/app/admin/store/actions";
 import type { Offer } from "@/lib/express-offers";
@@ -19,83 +27,18 @@ export function Editor({
   owner?: boolean;
   etag?: string;
 }) {
-  const c = labels("ru");
-  const [id, choose] = useState(rows[0]?.id || "");
-  const [busy, lock] = useState(false),
-    [message, notify] = useState("");
-  const p = rows.find((p) => p.id === id);
-  const [unit, unitPrice] = useState<number | null>(null);
-  const [photo, select] = useState(p?.photo || initial[0].photo);
-  function open(row?: Offer) {
-    unitPrice(null);
-    choose(row?.id || "");
-    select(row?.photo || initial[0].photo);
-    notify("");
-    document.getElementById("editing")?.scrollIntoView();
-  }
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const v = (key: string) => String(data.get(key) || "").trim();
-    const name = v("name"),
-      description = v("description");
-    const row: Offer = {
-      id: p?.id || "item-" + crypto.randomUUID(),
-      sku: v("sku"),
-      photo,
-      kg: Number(v("kg")),
-      cents: Math.round(100 * Number(v("price"))),
-      cold: Number(v("cold")),
-      group: Number(v("group")),
-      temp: v("temp"),
-      stock: Number(v("stock")),
-      process: v("process") as Offer["process"],
-      status: v("status") as Offer["status"],
-      weekly: data.has("weekly"),
-      chef: data.has("chef"),
-      previous: v("previous")
-        ? Math.round(Number(v("previous")) * 100)
-        : undefined,
-      name: p && name === c[p.id] ? undefined : name,
-      description:
-        p && description === c[p.id + "Desc"] ? undefined : description,
-    };
-    if (row.previous && row.previous <= row.cents)
-      return notify("Обычная цена должна быть выше акционной.");
-    if (
-      rows.some(
-        (r) => r.id !== id && r.sku?.toUpperCase() === row.sku?.toUpperCase(),
-      )
-    )
-      return notify("Этот артикул уже существует.");
-    const next = rows
-      .filter((r) => r.id !== id)
-      .map((r) => (row.previous ? { ...r, previous: undefined } : r));
-    next.splice(p ? rows.indexOf(p) : 0, 0, row);
-    lock(true);
-    try {
-      const result = await applyOffers(next, shared ? "shared" : "draft", etag);
-      if (result === "shared" || result === "draft") {
-        window.location.href = "/#catalog";
-        return;
-      }
-      notify(
-        result === "large"
-          ? "Черновик переполнен. Сократите описания."
-          : result === "conflict"
-            ? "Изменения не записаны. Обновите каталог."
-            : "Проверьте поля и доступ. Изменения не сохранены.",
-      );
-    } catch {
-      notify("Не удалось сохранить. Проверьте соединение и настройки Preview.");
-    } finally {
-      lock(false);
+  const [id, pick] = useState(rows[0]?.id || "");
+  const [dirty, mark] = useState(false);
+  function open(value: string) {
+    if (!dirty || confirm("Отменить несохранённые изменения?")) {
+      pick(value);
+      mark(false);
     }
   }
   return (
-    <main className="rb-editor" lang="ru">
-      <div className="ed-top">
-        <h1>Управление витриной</h1>
+    <main className="rb-editor" lang="ru" dir="ltr">
+      <div className="ed-head">
+        <strong>HoReCa Express　 /　 Товары</strong>
         <Link href="/">В магазин ↗</Link>
         {owner && (
           <form action={logout}>
@@ -103,240 +46,695 @@ export function Editor({
           </form>
         )}
       </div>
+      <div className="ed-head">
+        <h1>Карточка товара</h1>
+        <select
+          aria-label="Выбрать товар"
+          value={id}
+          onChange={(e) => open(e.target.value)}
+        >
+          <option value="">Новая карточка</option>
+          {rows.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.sku} ·{" "}
+              {r.translations?.ru?.name || r.name || labels("ru")[r.id]}
+            </option>
+          ))}
+        </select>
+        <button type="button" onClick={() => open("")}>
+          <Plus size={16} />
+          Добавить товар
+        </button>
+      </div>
       <p>
         {shared
-          ? "Root Admin · Общий каталог Preview. Изменения увидят все пользователи тестовой версии."
-          : "Черновик Preview · Изменения видны только в этом браузере в течение 7 дней. Рабочие товары не меняются."}
+          ? "Общий каталог Preview"
+          : "Личный Preview · Черновик виден в этом браузере 7 дней. Фото хранятся на устройстве."}
       </p>
-      <div className="ed-columns">
-        <aside>
-          <button type="button" onClick={() => open()}>
-            ＋ Добавить товар
-          </button>
-          <select
-            aria-label="Выбрать товар"
-            value={id}
-            onChange={(e) => open(rows.find((r) => r.id === e.target.value))}
-          >
-            <option value="">Новая карточка</option>
-            {rows.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name || c[r.id]}
-              </option>
-            ))}
-          </select>
-          <nav>
-            {rows.map((r) => (
-              <button
-                key={r.id}
-                aria-pressed={id === r.id}
-                onClick={() => open(r)}
-              >
-                <Image
-                  alt=""
-                  width={50}
-                  height={48}
-                  unoptimized
-                  src={"/images/" + r.photo}
-                />
-                <span>
-                  {r.name || c[r.id]}
-                  <small>
-                    {r.sku} · {(r.cents / 100).toFixed(2)} € / ящ.
-                  </small>
-                </span>
-              </button>
-            ))}
-          </nav>
-        </aside>
-        <form
-          key={id}
-          id="editing"
-          onInput={(e) => {
-            const f = new FormData(e.currentTarget);
-            const kg = Number(f.get("kg"));
-            unitPrice(kg ? Number(f.get("price")) / kg : 0);
-          }}
-          onSubmit={save}
-        >
-          <h2>{p ? "Карточка товара" : "Новый товар"}</h2>
-          <label>
-            Артикул
-            <input
-              name="sku"
-              required
-              pattern="[A-Za-z0-9_\-]+"
-              maxLength={36}
-              defaultValue={p?.sku}
-            />
-          </label>
-          <label>
-            Название
-            <input
-              name="name"
-              required
-              maxLength={120}
-              defaultValue={p?.name || (p ? c[p.id] : "")}
-            />
-          </label>
-          <label className="ed-wide">
-            Описание для карточки и страницы товара
-            <textarea
-              name="description"
-              rows={3}
-              maxLength={900}
-              defaultValue={p?.description ?? (p ? c[p.id + "Desc"] : "")}
-            />
-          </label>
-          <label>
-            Фото из каталога
-            <select value={photo} onChange={(e) => select(e.target.value)}>
-              {initial.map((r) => (
-                <option key={r.id} value={r.photo}>
-                  {c[r.id]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Image
-            unoptimized
-            width={135}
-            height={88}
-            src={"/images/" + photo}
-            alt="Фото товара"
-          />
-          <label>
-            Категория
-            <select name="group" defaultValue={p?.group || 1}>
-              {[c.fish, c.shell, c.eggs, c.deli].map((s, i) => (
-                <option key={s} value={i + 1}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Обработка
-            <select name="process" defaultValue={p?.process || "plain"}>
-              <option value="plain">Без обработки</option>
-              {["salt", "coldSmoke", "hotSmoke"].map((s) => (
-                <option key={s} value={s}>
-                  {c[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Хранение
-            <select name="cold" defaultValue={p?.cold || 0}>
-              <option value="0">Охлаждённое</option>
-              <option value="1">Замороженное</option>
-            </select>
-          </label>
-          <label>
-            Температура
-            <input name="temp" maxLength={35} defaultValue={p?.temp} />
-          </label>
-          <label>
-            Вес ящика, кг
-            <input
-              name="kg"
-              type="number"
-              step=".001"
-              min=".001"
-              max="500"
-              required
-              defaultValue={p?.kg}
-            />
-          </label>
-          <label>
-            Цена ящика, €
-            <input
-              name="price"
-              type="number"
-              step=".01"
-              min="0"
-              max="100000"
-              required
-              defaultValue={p ? p.cents / 100 : undefined}
-            />
-            <small>
-              {(unit ?? (p ? p.cents / 100 / p.kg : 0)).toFixed(2)} €/кг
-            </small>
-          </label>
-          <label>
-            Статус
-            <select name="status" defaultValue={p?.status}>
-              <option value="in_stock">В продаже</option>
-              <option value="out_of_stock">Нет в наличии</option>
-              <option value="expected">Ожидается</option>
-              <option value="withdrawn">Скрыт</option>
-            </select>
-          </label>
-          <label>
-            Остаток, ящики
-            <input
-              name="stock"
-              type="number"
-              min="0"
-              max="10000"
-              required
-              defaultValue={p?.stock ?? 0}
-            />
-          </label>
-          <fieldset className="ed-wide">
-            <legend>Подборки на главной</legend>
-            <label>
-              <input type="checkbox" name="weekly" defaultChecked={p?.weekly} />{" "}
-              Улов недели
-            </label>
-            <label>
-              <input type="checkbox" name="chef" defaultChecked={p?.chef} />{" "}
-              Выбор шефа
-            </label>
-          </fieldset>
-          <label className="ed-wide">
-            Обычная цена до скидки, € / ящик
-            <input
-              type="number"
-              name="previous"
-              min=".01"
-              max="100000"
-              step=".01"
-              defaultValue={p?.previous ? p.previous / 100 : ""}
-            />
-            <small>
-              Заполните, чтобы перенести акционный баннер на этот товар.
-              Оставьте пустым для продажи без акции.
-            </small>
-          </label>
-          {message && (
-            <p role="alert" className="ed-wide">
-              {message}
-            </p>
-          )}
-          <button disabled={busy}>
-            {shared ? "Опубликовать в Preview" : "Сохранить в Preview"}
-          </button>
-          {!shared && (
-            <button
-              type="button"
-              onClick={async () => {
-                if (
-                  confirm(
-                    "Сбросить все правки тестовой витрины в этом браузере?",
-                  )
-                ) {
-                  await applyOffers([], "reset", "");
-                  window.location.reload();
-                }
-              }}
-            >
-              Сбросить черновик
-            </button>
-          )}
-        </form>
-      </div>
+      <Product
+        key={id}
+        rows={rows}
+        p={rows.find((r) => r.id === id)}
+        shared={shared}
+        etag={etag}
+        dirty={() => mark(true)}
+      />
     </main>
+  );
+}
+const langs = ["ru", "fr", "en", "de", "ar"] as const;
+const euro = (n: number) =>
+  (n / 100).toLocaleString("ru", { style: "currency", currency: "EUR" });
+function Product({
+  rows,
+  p,
+  shared,
+  etag,
+  dirty,
+}: {
+  rows: Offer[];
+  p?: Offer;
+  shared: boolean;
+  etag: string;
+  dirty: () => void;
+}) {
+  const c = labels("ru");
+  const [r, set] = useState<Offer>(
+    p || {
+      id: "",
+      group: 1,
+      photo: "",
+      kg: 1,
+      cents: 0,
+      stock: 0,
+      status: "out_of_stock",
+      cold: 0,
+      temp: "",
+      chef: false,
+      weekly: false,
+    },
+  );
+  function patch(d: Partial<Offer>) {
+    dirty();
+    set((old) => ({ ...old, ...d }));
+  }
+  const [lang, change] = useState<(typeof langs)[number]>("ru");
+  const base = (l: typeof lang) => ({
+    name: (l === "ru" && p?.name) || labels(l)[r.id] || "",
+    description:
+      (l === "ru" && p?.description) || labels(l)[r.id + "Desc"] || "",
+  });
+  const tr = (l: typeof lang) => r.translations?.[l] || base(l);
+  const t = tr(lang),
+    ru = tr("ru");
+  function write(v: Partial<Translation>) {
+    patch({ translations: { ...r.translations, [lang]: { ...t, ...v } } });
+  }
+  const [price, edit] = useState(
+    p ? String((p.unit ?? Math.round(p.cents / p.kg)) / 100) : "",
+  );
+  const [old, was] = useState(
+    p?.previous ? String(Math.round(p.previous / p.kg) / 100) : "",
+  );
+  const unit = Math.round(Number(price) * 100),
+    cents = carton(unit, r.kg || 0),
+    minimum = r.minimum ?? 1;
+  const [busy, lock] = useState(false),
+    [msg, say] = useState("");
+  const pics = r.gallery ?? (p ? [{ ...shot(p.photo), fit: false }] : []);
+  const [i, go] = useState(0),
+    s = pics[i];
+  function adjust(v: Partial<Shot>) {
+    patch({ gallery: pics.map((a, j) => (j === i ? { ...a, ...v } : a)) });
+  }
+  async function upload(files: File[]) {
+    if (!files.length) return;
+    if (
+      files.length + pics.length > 5 ||
+      files.some(
+        (f) => !/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 10000000,
+      )
+    )
+      return say("До 5 фотографий JPG, PNG или WebP по 10 МБ.");
+    lock(true);
+    say("");
+    try {
+      const add = await Promise.all(
+        files.map(async (f) => {
+          const key = "local-" + crypto.randomUUID();
+          (await createImageBitmap(f)).close();
+          await storage(key, f);
+          return shot(key);
+        }),
+      );
+      patch({ gallery: [...pics, ...add] });
+      go(pics.length);
+    } catch {
+      say("Не удалось прочитать фото или сохранить его на устройстве.");
+    } finally {
+      lock(false);
+    }
+  }
+  async function translate() {
+    const api = (
+      window as unknown as {
+        Translator?: {
+          create: (opts: {
+            sourceLanguage: string;
+            targetLanguage: string;
+          }) => Promise<{ translate: (v: string) => Promise<string> }>;
+        };
+      }
+    ).Translator;
+    if (!api)
+      return say("Встроенный перевод недоступен. Введите перевод вручную.");
+    lock(true);
+    say("Подготовка перевода…");
+    try {
+      const translator = await api.create({
+        sourceLanguage: "ru",
+        targetLanguage: lang,
+      });
+      write({
+        name: await translator.translate(ru.name),
+        description: ru.description
+          ? await translator.translate(ru.description)
+          : "",
+      });
+      say("Проверьте перевод перед сохранением.");
+    } catch {
+      say("Перевод недоступен. Заполните поля вручную.");
+    } finally {
+      lock(false);
+    }
+  }
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!ru.name.trim()) {
+      change("ru");
+      return say("Введите название на русском.");
+    }
+    if (!pics.length) return say("Добавьте фото.");
+    if (
+      rows.some(
+        (a) => a.id !== r.id && a.sku?.toUpperCase() === r.sku?.toUpperCase(),
+      )
+    )
+      return say("Артикул уже занят.");
+    const previous = old ? carton(Math.round(+old * 100), r.kg) : undefined;
+    if (previous !== undefined && (!cents || previous <= cents))
+      return say("Старая цена должна быть выше текущей.");
+    if (
+      previous &&
+      rows.some((a) => a.previous && a.id !== r.id) &&
+      !confirm("Заменить текущий товар недели в акционном баннере?")
+    )
+      return;
+    const builtin = !!c[r.id];
+    const item = {
+      ...r,
+      id: r.id || "item-" + crypto.randomUUID(),
+      unit,
+      cents,
+      previous,
+      photo:
+        pics.find((a) => !a.file.startsWith("local-"))?.file ||
+        initial[0].photo,
+      gallery: pics,
+      name: builtin ? undefined : ru.name.trim(),
+      description: builtin ? undefined : ru.description,
+    };
+    if ((p?.name || p?.description) && !item.translations?.ru)
+      item.translations = { ...item.translations, ru };
+    const next = rows
+      .filter((a) => a.id !== r.id)
+      .map((a) => ({ ...a, previous: previous ? undefined : a.previous }));
+    if (item.position) {
+      let pos = item.position;
+      const others = next.filter(
+        (a) =>
+          !!a.categoryOnly === !!item.categoryOnly &&
+          (!item.categoryOnly || a.group === item.group),
+      );
+      while (true) {
+        const hit = others.find((a) => a.position === pos);
+        if (!hit) break;
+        others.splice(others.indexOf(hit), 1);
+        hit.position = ++pos;
+      }
+    }
+    next.splice(p ? rows.indexOf(p) : next.length, 0, item);
+    lock(true);
+    try {
+      const result = await applyOffers(next, shared ? "shared" : "draft", etag);
+      if (result === "draft" || result === "shared") {
+        window.location.assign("/#catalog");
+        return;
+      }
+      say(
+        result === "large"
+          ? "Черновик переполнен. Сократите описания."
+          : result === "conflict"
+            ? "Каталог изменился. Обновите страницу."
+            : "Проверьте поля и права доступа.",
+      );
+    } catch {
+      say("Ошибка сохранения. Проверьте соединение.");
+    } finally {
+      lock(false);
+    }
+  }
+  const groups = [c.fish, c.shell, c.eggs, c.deli];
+  const num = (
+    key: "kg" | "minimum" | "stock" | "position" | "expiry",
+    label: string,
+    max: number,
+  ) => (
+    <label>
+      {label}
+      <input
+        type="number"
+        min={key === "kg" ? 0.001 : key === "stock" ? 0 : 1}
+        max={max}
+        step={key === "kg" ? 0.001 : 1}
+        required={key !== "position" && key !== "expiry"}
+        placeholder={key === "position" ? "Авто" : ""}
+        defaultValue={key === "minimum" ? minimum : r[key]}
+        onChange={(e) =>
+          patch({ [key]: e.target.value ? +e.target.value : undefined })
+        }
+      />
+    </label>
+  );
+  const field = (
+    key: "temp" | "species" | "origin" | "size" | "allergens",
+    label: string,
+    max = 80,
+  ) => (
+    <label>
+      {label}
+      <input
+        value={r[key] || ""}
+        maxLength={max}
+        onChange={(e) => patch({ [key]: e.target.value })}
+      />
+    </label>
+  );
+  const arrows = pics.length > 1 && (
+    <div className="pf-arrows">
+      {[-1, 1].map((d) => (
+        <button
+          type="button"
+          key={d}
+          aria-label={d < 0 ? "Предыдущее фото" : "Следующее фото"}
+          onClick={() => go((i + d + pics.length) % pics.length)}
+        >
+          {d < 0 ? <ChevronLeft /> : <ChevronRight />}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <form onSubmit={save}>
+      <nav className="ed-links" aria-label="Разделы карточки">
+        <a href="#terms">Цены</a>
+        <a href="#rank">Позиция</a>
+        <a href="#photos">Фото</a>
+        <a href="#specs">Характеристики</a>
+      </nav>
+      <fieldset disabled={busy} className="ed-grid">
+        <div>
+          <section>
+            <h2>Основные данные</h2>
+            <div className="ed-pair">
+              <label>
+                Артикул
+                <input
+                  required
+                  pattern="[A-Za-z0-9_\-]{1,36}"
+                  value={r.sku || ""}
+                  onChange={(e) => patch({ sku: e.target.value })}
+                />
+              </label>
+              <label>
+                Категория
+                <select
+                  value={r.group}
+                  onChange={(e) => patch({ group: +e.target.value })}
+                >
+                  {groups.map((v, j) => (
+                    <option key={v} value={j + 1}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="ed-row">
+              {langs.map((l) => (
+                <button
+                  type="button"
+                  key={l}
+                  aria-pressed={lang === l}
+                  onClick={() => change(l)}
+                >
+                  {l.toUpperCase()}
+                  {tr(l).name && <Check size={13} />}
+                </button>
+              ))}
+            </div>
+            {lang !== "ru" && (
+              <button type="button" disabled={!ru.name} onClick={translate}>
+                Перевести с русского
+              </button>
+            )}
+            <label>
+              Название товара
+              <input
+                dir="auto"
+                maxLength={120}
+                value={t.name}
+                onChange={(e) => write({ name: e.target.value })}
+              />
+            </label>
+            <label>
+              Описание для покупателя
+              <textarea
+                dir="auto"
+                rows={3}
+                maxLength={900}
+                value={t.description}
+                onChange={(e) => write({ description: e.target.value })}
+              />
+            </label>
+          </section>
+          <section id="terms">
+            <h2>Цена и упаковка</h2>
+            <div className="ed-pair">
+              <label>
+                Цена нетто, €/кг
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  max="100000"
+                  step=".01"
+                  value={price}
+                  onChange={(e) => {
+                    dirty();
+                    edit(e.target.value);
+                  }}
+                />
+              </label>
+              {num("kg", "Вес ящика, кг", 500)}
+              {num("minimum", "Мин. партия, ящ.", 1000)}
+              {num("stock", "Остаток, ящ.", 10000)}
+              <label>
+                До акции, €/кг
+                <input
+                  type="number"
+                  min=".01"
+                  step=".01"
+                  value={old}
+                  onChange={(e) => {
+                    dirty();
+                    was(e.target.value);
+                  }}
+                />
+              </label>
+              <label>
+                Статус
+                <select
+                  value={r.status}
+                  onChange={(e) =>
+                    patch({ status: e.target.value as Offer["status"] })
+                  }
+                >
+                  {Object.entries({
+                    in_stock: "В наличии",
+                    out_of_stock: "Нет в наличии",
+                    expected: "Ожидается",
+                    withdrawn: "Скрыт",
+                  }).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p>
+              Старая цена включает акционный баннер. Цена 0 означает «По
+              запросу».
+            </p>
+            <div className="ed-mobile ed-total">
+              {unit
+                ? euro(cents) + " / ящ. · Мин. партия " + euro(cents * minimum)
+                : "По запросу"}
+            </div>
+          </section>
+          <section id="rank">
+            <h2>Позиция в каталоге</h2>
+            <div className="ed-pair">
+              {num("position", "Номер позиции", 9999)}
+              <label>
+                Показывать до
+                <input
+                  type="date"
+                  disabled={!r.position}
+                  value={r.until || ""}
+                  onChange={(e) =>
+                    patch({ until: e.target.value || undefined })
+                  }
+                />
+              </label>
+            </div>
+            <p>
+              1 — первое место. Занятые позиции сдвинутся. Товары без остатка
+              идут в конце.
+            </p>
+            {(
+              [
+                ["categoryOnly", "Только в выбранной категории"],
+                ["weekly", "Улов недели"],
+                ["chef", "Выбор шефа"],
+              ] as const
+            ).map(([k, v]) => (
+              <label key={k}>
+                <input
+                  type="checkbox"
+                  checked={!!r[k]}
+                  onChange={(e) => patch({ [k]: e.target.checked })}
+                />
+                {v}
+              </label>
+            ))}
+          </section>
+          <section id="photos">
+            <h2>Фотографии · {pics.length}/5</h2>
+            <div className="ed-row">
+              {pics.map((a, j) => (
+                <button
+                  type="button"
+                  className="ed-thumb"
+                  key={j}
+                  aria-label={"Фото " + (j + 1)}
+                  aria-pressed={i === j}
+                  onClick={() => go(j)}
+                >
+                  <Frame s={a} title="" />
+                </button>
+              ))}
+            </div>
+            {pics.length < 5 && (
+              <div className="ed-pair">
+                {!shared && (
+                  <label className="ed-upload">
+                    <Upload size={16} /> Загрузить фото
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      onChange={(e) => {
+                        upload(Array.from(e.target.files || []));
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                )}
+                <select
+                  aria-label="Из библиотеки"
+                  value=""
+                  onChange={(e) => {
+                    patch({ gallery: [...pics, shot(e.target.value)] });
+                    go(pics.length);
+                  }}
+                >
+                  <option value="" disabled>
+                    Из библиотеки
+                  </option>
+                  {initial.map((a) => (
+                    <option key={a.id} value={a.photo}>
+                      {c[a.id]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <p>Первое фото — обложка. Формат 4:3, лучше 1600 × 1200 px.</p>
+            {s && (
+              <>
+                <div className="ed-frame">
+                  <Frame s={s} title={t.name} />
+                  {arrows}
+                </div>
+                <div className="ed-row">
+                  <button
+                    type="button"
+                    aria-pressed={s.fit}
+                    onClick={() =>
+                      adjust({ fit: true, scale: 100, x: 0, y: 0 })
+                    }
+                  >
+                    Вместить
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!s.fit}
+                    onClick={() =>
+                      adjust({ fit: false, scale: 100, x: 0, y: 0 })
+                    }
+                  >
+                    Заполнить
+                  </button>
+                  <button type="button" onClick={() => adjust({ x: 0, y: 0 })}>
+                    По центру
+                  </button>
+                </div>
+                {(["scale", "x", "y"] as const).map((k, j) => (
+                  <label key={k}>
+                    {["Масштаб", "По горизонтали", "По вертикали"][j]} · {s[k]}%
+                    <input
+                      type="range"
+                      min={j ? -50 : 50}
+                      max={j ? 50 : 300}
+                      value={s[k]}
+                      onChange={(e) => adjust({ [k]: +e.target.value })}
+                    />
+                  </label>
+                ))}
+                <div className="ed-row">
+                  <button
+                    type="button"
+                    disabled={!i}
+                    onClick={() => {
+                      patch({
+                        gallery: [s, ...pics.filter((_, j) => j !== i)],
+                      });
+                      go(0);
+                    }}
+                  >
+                    Сделать обложкой
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      patch({ gallery: pics.filter((_, j) => j !== i) });
+                      go(0);
+                    }}
+                  >
+                    Удалить фото
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+          <section id="specs">
+            <h2>Характеристики и хранение</h2>
+            <div className="ed-pair">
+              <label>
+                Состояние
+                <select
+                  value={r.cold}
+                  onChange={(e) => patch({ cold: +e.target.value })}
+                >
+                  <option value={0}>Охлаждённый</option>
+                  <option value={1}>Замороженный</option>
+                </select>
+              </label>
+              <label>
+                Обработка
+                <select
+                  value={r.process || "plain"}
+                  onChange={(e) =>
+                    patch({ process: e.target.value as Offer["process"] })
+                  }
+                >
+                  <option value="plain">Без обработки</option>
+                  {["salt", "coldSmoke", "hotSmoke"].map((k) => (
+                    <option key={k} value={k}>
+                      {c[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {field("temp", "Температура, °C", 35)}
+              {num("expiry", "Срок хранения, дней", 3650)}
+              {field("species", "Латинское название")}
+              {field("origin", "Происхождение / FAO")}
+              {field("size", "Калибр")}
+              {field("allergens", "Аллергены")}
+              <label>
+                Способ добычи
+                <select
+                  value={r.method || ""}
+                  onChange={(e) =>
+                    patch({ method: e.target.value || undefined })
+                  }
+                >
+                  <option value="">Не указан</option>
+                  <option value="wild">Дикий вылов</option>
+                  <option value="farm">Аквакультура</option>
+                </select>
+              </label>
+            </div>
+          </section>
+        </div>
+        <aside>
+          <section>
+            <h2>На витрине · {lang.toUpperCase()}</h2>
+            <div className="ed-frame">
+              {s ? <Frame s={s} title={t.name} /> : "Добавьте фото"}
+              {arrows}
+            </div>
+            <p>
+              {r.sku} · {groups[r.group - 1]}{" "}
+              {r.position ? " · № " + r.position : ""}
+            </p>
+            <h2 dir="auto">{t.name || ru.name || "Новый товар"}</h2>
+            <p dir="auto">{t.description || ru.description}</p>
+            <div className="ed-head">
+              <strong>{unit ? euro(unit) : "По запросу"} / кг</strong>
+              <b>{unit ? euro(cents) : "—"} / ящ.</b>
+            </div>
+            <div className="ed-total">
+              Мин. партия · {minimum} ящ. ·{" "}
+              {+(minimum * (r.kg || 0)).toFixed(3)} кг{" "}
+              <b>{unit ? euro(minimum * cents) : "—"}</b>
+            </div>
+            <p>
+              {r.status === "withdrawn"
+                ? "Скрыт"
+                : limit({ ...r, cents })
+                  ? "Доступно к заказу · " + r.stock + " ящ."
+                  : "Заказ недоступен · проверьте статус, цену и остаток"}
+            </p>
+          </section>
+          <div className="ed-save">
+            <div role="status">{msg}</div>
+            <button disabled={busy}>
+              {busy
+                ? "Подождите…"
+                : shared
+                  ? "Сохранить в Preview"
+                  : "Сохранить черновик"}
+            </button>
+            {!shared && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (confirm("Сбросить все личные изменения каталога?")) {
+                    await applyOffers([], "reset", "");
+                    location.reload();
+                  }
+                }}
+              >
+                Сбросить черновик
+              </button>
+            )}
+          </div>
+        </aside>
+      </fieldset>
+    </form>
   );
 }

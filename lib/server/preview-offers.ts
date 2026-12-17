@@ -1,3 +1,4 @@
+import { carton } from "../express-offers";
 import { cookies } from "next/headers";
 import { createHmac } from "node:crypto";
 import { inflateRawSync, deflateRawSync } from "node:zlib";
@@ -19,6 +20,45 @@ export const schema = z
         .trim()
         .regex(/^[A-Za-z0-9_-]{1,36}$/),
       photo: z.string().refine((v) => initial.some((p) => p.photo === v)),
+      unit: z.number().int().min(0).max(10000000).optional(),
+      minimum: z.number().int().min(1).max(1000).optional(),
+      position: z.number().int().min(1).max(9999).optional(),
+      categoryOnly: z.boolean().optional(),
+      until: z.string().date().optional(),
+      gallery: z
+        .array(
+          z.object({
+            file: z
+              .string()
+              .refine(
+                (f) =>
+                  initial.some((p) => p.photo === f) ||
+                  /^local-[a-f0-9-]{36}$/.test(f),
+              ),
+            x: z.number().min(-50).max(50),
+            y: z.number().min(-50).max(50),
+            scale: z.number().min(50).max(300),
+            fit: z.boolean(),
+          }),
+        )
+        .min(1)
+        .max(5)
+        .optional(),
+      translations: z
+        .record(
+          z.enum(["fr", "en", "ru", "de", "ar"]),
+          z.object({
+            name: z.string().max(120),
+            description: z.string().max(900),
+          }),
+        )
+        .optional(),
+      species: z.string().max(100).optional(),
+      origin: z.string().max(120).optional(),
+      size: z.string().max(80).optional(),
+      method: z.enum(["wild", "farm"]).optional(),
+      expiry: z.number().int().min(1).max(3650).optional(),
+      allergens: z.string().max(150).optional(),
       group: z.number().int().min(1).max(4),
       cold: z.union([z.literal(0), z.literal(1)]),
       temp: z.string().trim().max(35),
@@ -42,6 +82,7 @@ export const schema = z
       rows.filter((p) => p.previous).length <= 1 &&
       rows.every(
         (p) =>
+          (p.unit === undefined || carton(p.unit, p.kg) === p.cents) &&
           (!p.previous || (p.previous > p.cents && p.cents > 0)) &&
           (p.name || initial.some((i) => i.id === p.id)),
       ),

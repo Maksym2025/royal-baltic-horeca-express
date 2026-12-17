@@ -1,5 +1,10 @@
 import type { Locale } from "@/lib/i18n/dictionaries";
 const strings = {
+  minimum: "Min. |Min. |Min. |Мин. |الحد الأدنى ",
+  wild: "Pêche sauvage|Wild catch|Wildfang|Дикий вылов|صيد بري",
+  farm: "Aquaculture|Aquaculture|Aquakultur|Аквакультура|استزراع",
+  days: "jours de conservation|days shelf life|Tage haltbar|дн. хранения|أيام الصلاحية",
+  allergens: "Allergènes|Allergens|Allergene|Аллергены|مسببات الحساسية",
   test: "Boutique test · Aucune vente réelle|Test store · No real sales|Testshop · Kein Verkauf|Тестовый магазин · Без продаж|متجر تجريبي · لا بيع فعلي",
   hero: "De la mer à votre cuisine|From sea to kitchen|Vom Meer in Ihre Küche|Из моря на вашу кухню|من البحر إلى مطبخك",
   sub: "Poissons et fruits de mer pour les professionnels de la restauration.|Fish and seafood for professional kitchens.|Fisch und Meeresfrüchte für die Gastronomie.|Рыба и морепродукты для профессиональной кухни.|أسماك ومأكولات بحرية للمطابخ المحترفة.",

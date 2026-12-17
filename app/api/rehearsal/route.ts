@@ -52,7 +52,13 @@ export async function POST(req: Request) {
   const catalog = await offers();
   for (const line of lines) {
     const p = catalog.find((p) => p.id === line.id);
-    if (!p || seen.has(p.id) || limit(p) < line.n || p.cents !== line.cents)
+    if (
+      !p ||
+      seen.has(p.id) ||
+      line.n < (p.minimum || 1) ||
+      limit(p) < line.n ||
+      p.cents !== line.cents
+    )
       return result(null, 409);
     seen.add(p.id);
     amount += p.cents * line.n;

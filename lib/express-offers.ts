@@ -1,5 +1,18 @@
 import { catalogCartonLimit } from "./catalog-purchase";
 export type Offer = {
+  gallery?: Shot[];
+  translations?: Record<string, Translation>;
+  position?: number;
+  categoryOnly?: boolean;
+  until?: string;
+  minimum?: number;
+  unit?: number;
+  species?: string;
+  origin?: string;
+  size?: string;
+  expiry?: number;
+  allergens?: string;
+  method?: string;
   sku?: string;
   name?: string;
   description?: string;
@@ -18,7 +31,9 @@ export type Offer = {
   temp: string;
 };
 export const limit = (p: Offer) =>
-  p.status === "in_stock" ? catalogCartonLimit(p.stock, p.cents, p.status) : 0;
+  p.status === "in_stock" && p.stock >= (p.minimum || 1)
+    ? catalogCartonLimit(p.stock, p.cents, p.status)
+    : 0;
 export type Line = { id: string; n: number; cents: number };
 export type Receipt = {
   reference: string;
@@ -26,3 +41,31 @@ export type Receipt = {
   amount: number;
   weight: number;
 };
+export type Shot = {
+  file: string;
+  x: number;
+  y: number;
+  scale: number;
+  fit: boolean;
+};
+export type Translation = { name: string; description: string };
+export function shot(file: string): Shot {
+  return { file, x: 0, y: 0, scale: 100, fit: true };
+}
+export function carton(unit: number, kg: number) {
+  return Math.round((unit * Math.round(kg * 1000)) / 1000);
+}
+export function ranked(rows: Offer[], group: number, day: string) {
+  const available = rows.filter((p) => limit(p)),
+    waiting = rows.filter((p) => !limit(p));
+  const rank = (p: Offer) =>
+    p.position &&
+    (!p.until || p.until >= day) &&
+    (!p.categoryOnly || p.group === group)
+      ? p.position
+      : 0;
+  const pins = available.filter(rank).sort((a, b) => rank(a) - rank(b));
+  const output = available.filter((p) => !rank(p));
+  for (const p of pins) output.splice(rank(p) - 1, 0, p);
+  return [...output, ...waiting];
+}
