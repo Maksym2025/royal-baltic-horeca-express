@@ -4,11 +4,15 @@ The FAQ is a deterministic storefront guide, not a model or a customer-data sear
 
 ## Edit published FAQ copy in Obsidian
 
-Open or copy only `content/public-support/showcase-faq.md` for editing, not a whole vault. Review the exact public Markdown diff before copying it into the storefront repository. The compiler reads that single named file, requires the existing topic keys and all five locales (FR/DE/EN/RU/AR), and rejects HTML, inline link syntax and URLs from answer text. Links are owned by the storefront code. It does not read Obsidian, remote files, private notes, CRM, or Valerka at runtime.
+1. In Obsidian, use the separate `Horika Express Wiki` folder for public storefront answers. Start by copying `showcase-faq.md` from the repository’s `content/Horika Express Wiki/`.
+2. Edit the public text in Obsidian. Copy only the approved Markdown note(s) to that same-named repository folder; never sync a vault, `.obsidian` settings, attachments, or drafts. This repository is public: review before pushing, even to a draft branch.
+3. Review the Markdown and allowlist diff in a pull request. The compiler accepts only the exact filenames in `scripts/compile-public-support.mjs`; currently that is only `showcase-faq.md`. It can read multiple separately approved files listed there. Extra notes do not become FAQ sources just by appearing in the folder.
+
+Each topic must appear once across all approved notes with all five locales (FR/DE/EN/RU/AR). The compiler rejects duplicate or unrecognized topics, HTML, inline link syntax and URLs in the answers. Links are owned by the storefront code. The built storefront neither reads Obsidian or private notes nor connects to CRM or Valerka to answer FAQ questions.
 
 ```sh
 npm run support:compile
-node --test tests/support-chat.test.mjs
+node --test tests/support-chat.test.mjs tests/compile-public-support.test.mjs
 ```
 
 Commit the reviewed Markdown and the generated client module together. `npm run build` checks that the generated module is current. Do not copy any private commercial text, customer data, supplier details, bulk vault exports, draft terms, or unconfirmed prices/availability into the source. Add or change classification terms in `lib/support/faq.ts` separately and test realistic phrasings and ambiguous questions.
