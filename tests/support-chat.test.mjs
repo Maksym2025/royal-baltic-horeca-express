@@ -43,3 +43,36 @@ test("unknown and ambiguous text never creates or forwards a message", () => {
   }
   assert.match(answerFor("fr", "contact").text, /ne transfère pas automatiquement/);
 });
+
+test("everyday location, audience, destination and minimum questions reach the public copy", () => {
+  for (const [q, topic] of [
+    ["Где вы находитесь?", "location"],
+    ["Какие страны обслуживаете?", "coverage"],
+    ["Вы работаете с ресторанами?", "business"],
+    ["Какова минимальная партия?", "minimumOrder"],
+    ["Quelle est la zone desservie ?", "coverage"],
+    ["Welche Länder bedienen Sie?", "coverage"],
+    ["Where are you based?", "location"],
+    ["What is the minimum order?", "minimumOrder"],
+    ["ما الحد الأدنى للطلب؟", "minimumOrder"],
+  ]) {
+    assert.equal(classifySupportQuestion(q), topic, q);
+  }
+  assert.equal(classifySupportQuestion("Можно открыть B2B аккаунт и заказать рыбу?"), "unknown");
+});
+
+test("showcase FAQ responds in all languages and never points at closed commerce pages", () => {
+  for (const locale of Object.keys(supportCopy)) {
+    for (const topic of ["catalog", "business", "coverage", "minimumOrder", "location", "ordering", "registration", "orderStatus", "payment", "unknown", "delivery", "contact"]) {
+      const answer = answerFor(locale, topic, true);
+      assert.ok(answer.text.length > 10, locale + ":" + topic);
+      assert.ok(["/#catalog", supportLinks.contact].includes(answer.href), answer.href);
+    }
+    assert.equal(answerFor(locale, "unknown", true).href, supportLinks.contact);
+    assert.equal(answerFor(locale, "catalog", true).href, "/#catalog");
+    assert.equal(answerFor(locale, "delivery", true).href, supportLinks.contact);
+  }
+  assert.doesNotMatch(answerFor("en", "delivery", true).text, /offers|guarantees|within/i);
+  assert.match(answerFor("ru", "ordering", true).text, /оформить заказ сейчас нельзя/);
+  assert.match(answerFor("ru", "payment", true).text, /не принимается/);
+});

@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n/dictionaries";
+import { publicAnswers } from "./public-answers.generated.mjs";
 
 export const quickTopics = ["delivery", "catalog", "registration"] as const;
 const topicLinks = {
@@ -11,7 +12,9 @@ const topicLinks = {
   contact: "contact",
   unknown: "contact",
 } as const;
-export type SupportTopic = keyof typeof topicLinks;
+type BaseTopic = keyof typeof topicLinks;
+const articleLinks = { business: "catalog", coverage: "contact", location: "contact", minimumOrder: "contact" } as const;
+export type SupportTopic = BaseTopic | keyof typeof articleLinks;
 export const supportLinks = {
   catalog: "/live",
   account: "/account",
@@ -23,7 +26,7 @@ type Copy = {
   greeting: string; privateNote: string;
   quick: Record<(typeof quickTopics)[number], string>;
   links: Record<keyof typeof supportLinks, string>;
-  answers: Record<SupportTopic, string>;
+  answers: Record<BaseTopic, string>;
 };
 
 // Reviewed public product copy only. Sources: components/shop-copy.ts and
@@ -118,10 +121,14 @@ export const supportCopy: Record<Locale, Copy> = {
 };
 
 const terms: Record<Exclude<SupportTopic, "unknown">, string[]> = {
+  business: ["wholesale", "who can buy", "for restaurants", "restaurants", "hotels", "pour les restaurants", "professionnels de la restauration", "fur restaurants", "gastronomie", "для ресторанов", "с ресторанами", "с отелями", "для отелей", "оптом", "للمطاعم", "الفنادق"],
+  coverage: ["quels pays", "pays desservis", "zone desservie", "zones de livraison", "welche lander", "liefergebiet", "welche regionen", "which countries", "what countries", "delivery areas", "delivery zones", "какие страны", "в каких странах", "зона доставки", "куда отправляете", "какие регионы", "اي دول", "الدول التي", "مناطق الخدمة"],
+  location: ["ou etes vous", "ou vous trouvez vous", "votre adresse", "wo sind sie", "wo befinden sie sich", "ihre adresse", "where are you based", "where are you located", "your address", "где вы находитесь", "где вы расположены", "ваш адрес", "где находится компания", "اين مقر", "اين تقع"],
+  minimumOrder: ["minimum de commande", "minimum de quantite", "montant minimum", "mindestbestell*", "mindestmenge", "minimum order", "minimum quantity", "order minimum", "minimum purchase", "минимальн*", "наименьшая партия", "минимум заказа", "الحد الادنى", "اقل كمية"],
   orderStatus: ["ma commande", "mes commandes", "suivi commande", "suivi colis", "statut commande", "livraison de ma commande", "meine bestellung", "meiner bestellung", "bestellstatus", "sendungsverfolgung", "wo ist meine", "my order", "track order", "tracking", "order status", "мой заказ", "моего заказа", "где заказ", "статус заказа", "отследить заказ", "طلبي", "طلباتي", "حالة الطلب", "تتبع الطلب"],
   payment: ["paiement", "payer", "reglement", "facture", "zahlung*", "bezahlen", "bezahlt", "rechnung", "payment", "paid", "pay", "invoice", "оплат*", "платеж*", "счет на оплату", "الدفع", "دفعت", "الفاتورة"],
   delivery: ["livraison*", "livrer", "livrez", "livrons", "expedi*", "frais de port", "liefer*", "versand*", "kuhltransport*", "delivery", "deliver*", "shipping", "ship", "достав*", "привез*", "التوصيل", "توصيل", "الشحن"],
-  catalog: ["prix", "tarif*", "disponib*", "catalogue", "stock", "combien coute", "preis*", "verfugb*", "lagerbestand", "katalog", "kostet", "price*", "availab*", "catalog*", "in stock", "cost", "цен*", "стоимость", "налич*", "остатки", "каталог", "ассортимент", "الاسعار", "السعر", "التوافر", "الكتالوج", "المخزون"],
+  catalog: ["quels produits", "welche produkte", "what do you sell", "which products", "какие товары", "что продаете", "ما المنتجات", "prix", "tarif*", "disponib*", "catalogue", "stock", "combien coute", "preis*", "verfugb*", "lagerbestand", "katalog", "kostet", "price*", "availab*", "catalog*", "in stock", "cost", "цен*", "стоимость", "налич*", "остатки", "каталог", "ассортимент", "الاسعار", "السعر", "التوافر", "الكتالوج", "المخزون"],
   registration: ["compte", "inscri*", "b2b", "professionnel", "anmeld*", "registr*", "geschaftskonto", "firmenkonto", "konto", "account", "register", "sign up", "аккаунт", "зарегистр*", "регистр*", "кабинет", "حساب", "التسجيل", "حساب الشركات"],
   ordering: ["commander", "passer commande", "panier", "carton*", "bestellen", "warenkorb", "karton*", "einkaufen", "order", "buy", "basket", "cart", "carton*", "купить", "заказать", "оформить заказ", "корзин*", "ящик*", "الطلب", "السلة", "صناديق", "اطلب"],
   contact: ["contacter", "contact", "commerc*", "humain", "conseiller", "vertrieb*", "kundenservice", "mitarbeiter", "kontakt", "human", "contact", "sales team", "менеджер*", "связаться", "контакт*", "مبيعات", "اتصل", "التواصل"],
@@ -146,13 +153,32 @@ export function classifySupportQuestion(question: string): SupportTopic {
   const text = normalize(question.slice(0, 360));
   if (signals(text, terms.orderStatus) > 0) return "orderStatus";
   if (signals(text, terms.payment) > 0) return "payment";
-  const topics = ["delivery", "catalog", "registration", "ordering", "contact"] as const;
+  const topics = ["business", "coverage", "location", "minimumOrder", "delivery", "catalog", "registration", "ordering", "contact"] as const;
   const matches = topics.map((topic) => ({ topic, score: signals(text, terms[topic]) })).filter((m) => m.score).sort((a, b) => b.score - a.score);
   // Preserve delivery-specific answers if the query asks for a shipping quote.
   if (matches.some((m) => m.topic === "delivery") && matches.every((m) => m.topic === "delivery" || m.topic === "catalog")) return "delivery";
   return matches.length === 0 || matches[0].score === matches[1]?.score ? "unknown" : matches[0].topic;
 }
 
-export function answerFor(locale: Locale, topic: SupportTopic) {
-  return { text: supportCopy[locale].answers[topic], href: supportLinks[topicLinks[topic]], label: supportCopy[locale].links[topicLinks[topic]] };
+function isPublicArticle(topic: SupportTopic): topic is keyof typeof articleLinks {
+  return Object.hasOwn(articleLinks, topic);
+}
+
+export function greetingFor(locale: Locale, readOnly: boolean) {
+  return readOnly ? publicAnswers.greeting[locale] : supportCopy[locale].greeting;
+}
+
+export function answerFor(locale: Locale, topic: SupportTopic, readOnly = false) {
+  const copy = supportCopy[locale];
+  const result = (text: string, link: keyof typeof supportLinks) => ({
+    text, href: readOnly && link === "catalog" ? "/#catalog" : supportLinks[link], label: copy.links[link],
+  });
+  if (isPublicArticle(topic)) return result(publicAnswers[topic][locale], articleLinks[topic]);
+  if (readOnly) {
+    if (topic === "delivery") return result(publicAnswers.coverage[locale], "contact");
+    if (topic === "ordering" || topic === "registration" || topic === "orderStatus" || topic === "payment") {
+      return result(publicAnswers[topic][locale], "contact");
+    }
+  }
+  return result(copy.answers[topic], topicLinks[topic]);
 }

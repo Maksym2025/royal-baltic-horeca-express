@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/compile-public-support.mjs --check && next build",
+    "support:compile": "node scripts/compile-public-support.mjs",
     "start": "next start",
     "lint": "eslint . --ignore-pattern .next",
     "db:generate": "drizzle-kit generate"
