@@ -1,17 +1,24 @@
-# HoReCa Express public FAQ chat — preview only
+# HoReCa Express public FAQ and separate staff handoff
 
-This first release intentionally runs the response rules in the existing React client. It adds no external chat vendor, network request, new package, model, customer account requirement, database, or browser storage. The current conversation stays in memory; reload clears it. The widget is available on the home, catalog, product and recipe pages. It is not injected in account, cart, checkout or staff screens.
+The FAQ is a deterministic storefront guide, not a model or a customer-data search. It matches language-aware terms to reviewed public text, then shows plain text and an allowlisted link. When there is no clear match, it says it cannot answer reliably. The question stays in browser memory; reload clears the transcript.
 
-For local review use the pinned dependencies and run:
+## Edit published FAQ copy in Obsidian
+
+1. In Obsidian, use the separate `Horika Express Wiki` folder for public storefront answers. Start by copying `showcase-faq.md` from the repository’s `content/Horika Express Wiki/`.
+2. Edit the public text in Obsidian. Copy only the approved Markdown note(s) to that same-named repository folder; never sync a vault, `.obsidian` settings, attachments, or drafts. This repository is public: review before pushing, even to a draft branch.
+3. Review the Markdown and allowlist diff in a pull request. The compiler accepts only the exact filenames in `scripts/compile-public-support.mjs`; currently that is only `showcase-faq.md`. It can read multiple separately approved files listed there. Extra notes do not become FAQ sources just by appearing in the folder.
+
+Each topic must appear once across all approved notes with all five locales (FR/DE/EN/RU/AR). The compiler rejects duplicate or unrecognized topics, HTML, inline link syntax and URLs in the answers. Links are owned by the storefront code. The built storefront neither reads Obsidian or private notes nor connects to CRM or Valerka to answer FAQ questions.
 
 ```sh
-npm ci
-HORECA_SUPPORT_CHAT_ENABLED=1 npm run dev
-node --test tests/support-chat.test.mjs
+npm run support:compile
+node --test tests/support-chat.test.mjs tests/compile-public-support.test.mjs
 ```
 
-The widget is on by default on the allowlisted storefront routes. Set HORECA_SUPPORT_CHAT_ENABLED=0 to disable and redeploy. No database or infrastructure action is required for the FAQ widget.
+Commit the reviewed Markdown and the generated client module together. `npm run build` checks that the generated module is current. Do not copy any private commercial text, customer data, supplier details, bulk vault exports, draft terms, or unconfirmed prices/availability into the source. Add or change classification terms in `lib/support/faq.ts` separately and test realistic phrasings and ambiguous questions.
 
-The FAQ uses public facts from the store's existing copy. To update it, edit `lib/support/faq.ts` in all five locales and add a focused test. The catalog and order-status buttons route to existing screens; the assistant itself has no access to live inventory, orders, prices, payment data, Valerka, CRM or Kaneo. A handoff is an explicit email link to the address already published in the footer, not a live transfer or an automatic email. A chat transcript is not attached.
+## Read-only showcase
 
-A possible second phase is a separate, optional local inference fallback with a server-side allowlist restricted to reviewed public articles, resource/traffic budgets, and tests for fabricated prices/stock. It is not part of this preview. With no suitable reference the present widget offers rephrasing or commercial contact rather than inventing an answer.
+Set `HORECA_PUBLIC_FAQ_ENABLED=1` in the preview environment to test the FAQ on the isolated showcase. This opt-in defaults off. The overall kill switch remains `HORECA_SUPPORT_CHAT_ENABLED=0`. The chat is shown only on allowed public pages. In the showcase it has no manager button, never calls a backend, and sends visitors only to the catalog anchor or published commercial email. The answers explicitly say when ordering, registration, or payment is not open and do not claim delivery coverage, live stock, payment confirmation, or access to a customer's orders.
+
+The existing manager handoff is a separate, optional non-showcase function behind `HORECA_CONSULT_ENABLED=1` and its own server authorization. It is not a FAQ knowledge source. Showcase isolation and its blocked POST routes are unchanged, even if the manager flag is set.

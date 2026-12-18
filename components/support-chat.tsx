@@ -6,7 +6,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { useI18n } from "./i18n-provider";
 import {
-  answerFor, classifySupportQuestion, quickTopics, supportCopy, supportLinks, type SupportTopic,
+  answerFor, classifySupportQuestion, greetingFor, quickTopics, supportCopy, supportLinks, type SupportTopic,
 } from "@/lib/support/faq";
 import styles from "./support-chat.module.css";
 import { asksForManager, SupportLive, type SupportLiveControl } from "./support-live";
@@ -20,7 +20,8 @@ type Turn = {
 const maxQuestion = 360;
 const maxTurns = 12;
 
-export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
+export function SupportChat({consultEnabled=false, readOnly=false}:{consultEnabled?:boolean; readOnly?:boolean}) {
+  const canConsult = !readOnly && consultEnabled;
   const { locale } = useI18n();
   const pathname = usePathname();
   const copy = supportCopy[locale];
@@ -53,9 +54,9 @@ export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
   function submit(text: string, selectedTopic?: SupportTopic) {
     const value = text.trim().slice(0, maxQuestion);
     if (!value) return;
-    if (consultEnabled && !selectedTopic && asksForManager(value)) { liveControl.current?.start();setQuestion("");return; }
-    const topic = selectedTopic ?? classifySupportQuestion(value);
-    setTurns((old) => [...old, { question: value, answer: answerFor(locale, topic), locale }].slice(-maxTurns));
+    if (canConsult && !selectedTopic && asksForManager(value)) { liveControl.current?.start();setQuestion("");return; }
+    const topic = selectedTopic ?? classifySupportQuestion(value, readOnly);
+    setTurns((old) => [...old, { question: value, answer: answerFor(locale, topic, readOnly), locale }].slice(-maxTurns));
     setQuestion("");
     requestAnimationFrame(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; });
   }
@@ -82,7 +83,7 @@ export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
           </button>
         </header>
         <div ref={log} className={styles.log} role="log" aria-labelledby={id + "-title"}>
-          <p className={styles.reply}>{copy.greeting}</p>
+          <p className={styles.reply}>{greetingFor(locale, readOnly)}</p>
           {turns.map((turn, index) => (
             <div className={styles.turn} key={index} lang={turn.locale}>
               <p className={styles.question} dir="auto">{turn.question}</p>
@@ -90,7 +91,7 @@ export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
                 <p>{turn.answer.text}</p>
                 {turn.answer.href === supportLinks.contact
                   ? <a href={supportLinks.contact}>{turn.answer.label}</a>
-                  : <Link href={turn.answer.href} onClick={() => dialog.current?.close()}>{turn.answer.label}</Link>}
+                  : <Link href={turn.answer.href} prefetch={readOnly ? false : undefined} onClick={() => dialog.current?.close()}>{turn.answer.label}</Link>}
               </div>
             </div>
           ))}
@@ -107,7 +108,7 @@ export function SupportChat({consultEnabled=false}:{consultEnabled?:boolean}) {
             onChange={(event) => setQuestion(event.target.value)} />
           <button type="submit" disabled={!question.trim()}>{copy.send}</button>
         </form>
-        {consultEnabled && <SupportLive ref={liveControl} open={open}/>}
+        {canConsult && <SupportLive ref={liveControl} open={open}/>}
         <p id={id + "-private"} className={styles.note}>{copy.privateNote}</p>
       </dialog>
     </div>
