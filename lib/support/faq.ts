@@ -149,12 +149,25 @@ function signals(text: string, patterns: string[]) {
   }, 0);
 }
 
-export function classifySupportQuestion(question: string): SupportTopic {
+const publicProductTerms = [
+  "brochet*", "sandre*", "hareng de la baltique", "fiche technique",
+  "hecht*", "zander*", "baltischer hering", "baltischen hering", "produktdatenblatt",
+  "pike", "zander", "pike perch", "baltic herring", "technical data sheet", "product specification",
+  "щук*", "судак*", "салак*", "техническая характеристика", "техническая спецификация", "техкарт*",
+];
+
+export function classifySupportQuestion(question: string, readOnly = false): SupportTopic {
   const text = normalize(question.slice(0, 360));
   if (signals(text, terms.orderStatus) > 0) return "orderStatus";
   if (signals(text, terms.payment) > 0) return "payment";
   const topics = ["business", "coverage", "location", "minimumOrder", "delivery", "catalog", "registration", "ordering", "contact"] as const;
   const matches = topics.map((topic) => ({ topic, score: signals(text, terms[topic]) })).filter((m) => m.score).sort((a, b) => b.score - a.score);
+  if (readOnly && signals(text, publicProductTerms)) {
+    // "lieferbar" asks about availability, not freight; an explicit freight question stays delivery.
+    const distinctIntent = matches.some(({ topic }) => topic !== "catalog" &&
+      (topic !== "delivery" || signals(text.replace(/\blieferbar\w*\b/gu, ""), terms.delivery)));
+    if (!distinctIntent) return "catalog";
+  }
   // Preserve delivery-specific answers if the query asks for a shipping quote.
   if (matches.some((m) => m.topic === "delivery") && matches.every((m) => m.topic === "delivery" || m.topic === "catalog")) return "delivery";
   return matches.length === 0 || matches[0].score === matches[1]?.score ? "unknown" : matches[0].topic;
@@ -175,6 +188,7 @@ export function answerFor(locale: Locale, topic: SupportTopic, readOnly = false)
   });
   if (isPublicArticle(topic)) return result(publicAnswers[topic][locale], articleLinks[topic]);
   if (readOnly) {
+    if (topic === "catalog") return result(publicAnswers.catalog[locale], "contact");
     if (topic === "delivery") return result(publicAnswers.coverage[locale], "contact");
     if (topic === "ordering" || topic === "registration" || topic === "orderStatus" || topic === "payment") {
       return result(publicAnswers[topic][locale], "contact");

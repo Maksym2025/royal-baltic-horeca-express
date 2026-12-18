@@ -73,3 +73,11 @@ Public-facing copy only. Do not copy private notes or vault contents here.
 - en: This site does not accept payments. Contact the sales team to confirm payment terms.
 - ru: Оплата на витрине не принимается. Условия оплаты уточняйте в отделе продаж.
 - ar: لا تقبل هذه الواجهة المدفوعات. تواصل مع فريق المبيعات لتأكيد شروط الدفع.
+
+## catalog
+
+- fr: La vitrine présente les produits, sans prix ni stock en temps réel. Pour un devis, la disponibilité ou une fiche technique, indiquez à l’équipe commerciale le produit, le format et la quantité recherchés.
+- de: Der Katalog zeigt Produkte, aber keine aktuellen Preise oder Bestände. Für ein Angebot, eine Auskunft zur Verfügbarkeit oder ein Datenblatt nennen Sie unserem Vertrieb bitte Produkt, Ausführung und gewünschte Menge.
+- en: The catalog shows products, not current prices or stock. For a quote, availability or a technical data sheet, tell our sales team the product, format and quantity you need.
+- ru: В каталоге есть карточки товаров, но нет актуальных цен и остатков. Чтобы узнать цену и наличие или запросить техническую спецификацию, укажите отделу продаж товар, формат и нужный объём.
+- ar: يعرض الكتالوج المنتجات دون الأسعار أو المخزون الحالي. للحصول على عرض سعر أو تأكيد التوافر أو ورقة بيانات فنية، أخبر فريق المبيعات بالمنتج والشكل والكمية المطلوبة.

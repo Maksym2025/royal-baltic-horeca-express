@@ -55,7 +55,7 @@ export function SupportChat({consultEnabled=false, readOnly=false}:{consultEnabl
     const value = text.trim().slice(0, maxQuestion);
     if (!value) return;
     if (canConsult && !selectedTopic && asksForManager(value)) { liveControl.current?.start();setQuestion("");return; }
-    const topic = selectedTopic ?? classifySupportQuestion(value);
+    const topic = selectedTopic ?? classifySupportQuestion(value, readOnly);
     setTurns((old) => [...old, { question: value, answer: answerFor(locale, topic, readOnly), locale }].slice(-maxTurns));
     setQuestion("");
     requestAnimationFrame(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; });

@@ -6,7 +6,7 @@ const contentDirectory = new URL("../content/", import.meta.url);
 const wikiDirectory = new URL("Horika%20Express%20Wiki/", contentDirectory);
 const approvedSources = Object.freeze(["showcase-faq.md"]);
 const destination = new URL("../lib/support/public-answers.generated.mjs", import.meta.url);
-const topics = ["greeting", "business", "coverage", "location", "minimumOrder", "ordering", "registration", "orderStatus", "payment"];
+const topics = ["greeting", "business", "coverage", "location", "catalog", "minimumOrder", "ordering", "registration", "orderStatus", "payment"];
 const locales = ["fr", "de", "en", "ru", "ar"];
 export function compileApprovedPublicFaq(readSource) {
   const entries = {};

@@ -69,10 +69,32 @@ test("showcase FAQ responds in all languages and never points at closed commerce
       assert.ok(["/#catalog", supportLinks.contact].includes(answer.href), answer.href);
     }
     assert.equal(answerFor(locale, "unknown", true).href, supportLinks.contact);
-    assert.equal(answerFor(locale, "catalog", true).href, "/#catalog");
+    assert.equal(answerFor(locale, "catalog", true).href, supportLinks.contact);
     assert.equal(answerFor(locale, "delivery", true).href, supportLinks.contact);
   }
   assert.doesNotMatch(answerFor("en", "delivery", true).text, /offers|guarantees|within/i);
   assert.match(answerFor("ru", "ordering", true).text, /оформить заказ сейчас нельзя/);
   assert.match(answerFor("ru", "payment", true).text, /не принимается/);
+});
+
+test("public product questions route to current quote, stock check or spec sheet without promising any stock", () => {
+  for (const [locale, question, honestCopy] of [
+    ["fr", "Avez-vous du filet de brochet surgelé sans peau ?", /sans prix ni stock en temps réel/],
+    ["fr", "Quel est le prix du filet de brochet ?", /fiche technique/],
+    ["de", "Haben Sie tiefgefrorenes Hechtfilet ohne Haut?", /keine aktuellen Preise oder Bestände/],
+    ["de", "Ist Zander lieferbar?", /Auskunft zur Verfügbarkeit/],
+    ["ru", "Есть ли замороженное филе щуки без кожи?", /нет актуальных цен и остатков/],
+    ["ru", "Нужна техническая спецификация на филе щуки.", /техническую спецификацию/],
+    ["en", "Is zander in stock?", /not current prices or stock/],
+    ["ar", "الأسعار", /دون الأسعار أو المخزون الحالي/],
+  ]) {
+    const topic = classifySupportQuestion(question, true);
+    assert.equal(topic, "catalog", question);
+    const answer = answerFor(locale, topic, true);
+    assert.match(answer.text, honestCopy);
+    assert.equal(answer.href, supportLinks.contact);
+  }
+  assert.equal(classifySupportQuestion("Liefern Sie Zander nach Lyon?", true), "delivery");
+  assert.equal(classifySupportQuestion("Оформить заказ на щуку", true), "ordering");
+  assert.equal(classifySupportQuestion("Haben Sie Hechtfilet?", false), "unknown");
 });
