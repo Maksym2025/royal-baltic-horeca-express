@@ -23,7 +23,7 @@ export function AppHeader({showcaseOnly=false}:{showcaseOnly?:boolean}){
  <form action="/#catalog" method="get" className="rb-header-search" role="search"><button type="submit" aria-label={t('search')}><Search size={18} aria-hidden="true"/></button><input name="q" aria-label={t('search')} placeholder={c.search}/></form>
  <div className="rb-header-locale"><Languages size={17} aria-hidden="true"/><label><span className="sr-only">{t('language')}</span><select value={locale} onChange={e=>{if(isLocale(e.target.value))setLocale(e.target.value)}}>{locales.map(l=><option key={l} value={l} title={languageNames[l]}>{l.toUpperCase()}</option>)}</select></label><span>· € EUR</span></div>
  {!showcaseOnly && <Link href="/account" className="rb-header-account" aria-label={c.account}><UserRound size={21} aria-hidden="true"/><span>{c.account}</span></Link>}
- {!showcaseOnly && !showcase && <Link href="/cart" className="rb-header-cart" aria-label={t('cart')}><ShoppingCart size={23} aria-hidden="true"/><span><small>{totals.boxes} {c.boxes} · {Number(totals.kg.toFixed(2))} {c.kg}</small><strong>{new Intl.NumberFormat(locale,{style:'currency',currency:'EUR'}).format(totals.net/100)}</strong></span></Link>}
+ {!showcaseOnly && <Link href="/cart" className="rb-header-cart" aria-label={t('cart')}><ShoppingCart size={23} aria-hidden="true"/><span><small>{totals.boxes} {c.boxes} · {Number(totals.kg.toFixed(2))} {c.kg}</small><strong>{new Intl.NumberFormat(locale,{style:'currency',currency:'EUR'}).format(totals.net/100)}</strong></span></Link>}
  </header>;
 }
 

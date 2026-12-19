@@ -1,3 +1,6 @@
+import {rehearsal} from "@/lib/rehearsal";
+import {offers} from "@/lib/server/preview-offers";
+import {ExpressHeader} from "@/components/express/shop";
 import { cookies } from "next/headers";
 import { I18nProvider } from "@/components/i18n-provider";
 import { MarketFooter } from "@/components/market-footer";
@@ -46,7 +49,7 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const locale = await storefrontLocale();
-  const showcaseOnly = isolatedShowcase(storeAdminCatalogSource(), process.env.VERCEL_ENV);
+  const showcaseOnly = rehearsal() || isolatedShowcase(storeAdminCatalogSource(), process.env.VERCEL_ENV);
   const supportEnabled = process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0"
     && (!showcaseOnly || process.env.HORECA_PUBLIC_FAQ_ENABLED === "1");
   return (
@@ -54,10 +57,10 @@ export default async function Layout({
       <body>
         <I18nProvider initialLocale={locale}>
           <PrivacyProvider>
-            <AppHeader showcaseOnly={showcaseOnly} />
+            {rehearsal() ? <ExpressHeader offers={await offers()} /> : <AppHeader showcaseOnly={showcaseOnly} />}
             {children}
             <MarketFooter showcaseOnly={showcaseOnly} storeAdminAvailable={storeAdminEnabled()} />
-            {supportEnabled && <SupportChat readOnly={showcaseOnly} consultEnabled={!showcaseOnly && process.env.HORECA_CONSULT_ENABLED === "1"}/>}
+            {(rehearsal() || supportEnabled) && <SupportChat readOnly={showcaseOnly} consultEnabled={!showcaseOnly && process.env.HORECA_CONSULT_ENABLED === "1"}/>}
           </PrivacyProvider>
         </I18nProvider>
       </body>
