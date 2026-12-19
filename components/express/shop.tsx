@@ -201,7 +201,7 @@ export function ExpressHeader({ offers }: { offers: Offer[] }) {
         <span>{c.cab}</span>
       </Link>
       <Link
-        href="/admin/store/login"
+        href="/admin/store/preview"
         prefetch={false}
         className="hx-admin"
         aria-label={"Admin · " + c.admin}
@@ -866,7 +866,7 @@ export function ExpressShop({
               {!results.length && <p role="status">{c.none}</p>}
               <small className="hx-note">
                 {c.test} ·{" "}
-                <Link prefetch={false} href="/admin/store/login">{c.admin}</Link>
+                <Link prefetch={false} href="/admin/store/preview">{c.admin}</Link>
               </small>
             </section>
           ) : (

@@ -7,91 +7,27 @@ import {
   type Translation,
   type Shot,
 } from "@/lib/express-offers";
-import { ChevronLeft, ChevronRight, Plus, Check, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Check, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
+
 import { applyOffers } from "@/app/admin/store/preview/actions";
-import { logout } from "@/app/admin/store/actions";
+
 import type { Offer } from "@/lib/express-offers";
 import { labels } from "./copy";
 import { initial } from "@/lib/server/rehearsal-catalog";
 import "./editor.css";
-export function Editor({
-  rows,
-  shared = false,
-  owner = false,
-  etag = "",
-}: {
-  rows: Offer[];
-  shared?: boolean;
-  owner?: boolean;
-  etag?: string;
-}) {
-  const [id, pick] = useState(rows[0]?.id || "");
-  const [dirty, mark] = useState(false);
-  function open(value: string) {
-    if (!dirty || confirm("Отменить несохранённые изменения?")) {
-      pick(value);
-      mark(false);
-    }
-  }
-  return (
-    <main className="rb-editor" lang="ru" dir="ltr">
-      <div className="ed-head">
-        <strong>HoReCa Express　 /　 Товары</strong>
-        <Link href="/">В магазин ↗</Link>
-        {owner && (
-          <form action={logout}>
-            <button>Выйти</button>
-          </form>
-        )}
-      </div>
-      <div className="ed-head">
-        <h1>Карточка товара</h1>
-        <select
-          aria-label="Выбрать товар"
-          value={id}
-          onChange={(e) => open(e.target.value)}
-        >
-          <option value="">Новая карточка</option>
-          {rows.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.sku} ·{" "}
-              {r.translations?.ru?.name || r.name || labels("ru")[r.id]}
-            </option>
-          ))}
-        </select>
-        <button type="button" onClick={() => open("")}>
-          <Plus size={16} />
-          Добавить товар
-        </button>
-      </div>
-      <p>
-        {shared
-          ? "Общий каталог Preview"
-          : "Личный Preview · Черновик виден в этом браузере 7 дней. Фото хранятся на устройстве."}
-      </p>
-      <Product
-        key={id}
-        rows={rows}
-        p={rows.find((r) => r.id === id)}
-        shared={shared}
-        etag={etag}
-        dirty={() => mark(true)}
-      />
-    </main>
-  );
-}
 const langs = ["ru", "fr", "en", "de", "ar"] as const;
 const euro = (n: number) =>
   (n / 100).toLocaleString("ru", { style: "currency", currency: "EUR" });
-function Product({
+export function Product({
+  onSaved,
   rows,
   p,
   shared,
   etag,
   dirty,
 }: {
+  onSaved: () => void;
   rows: Offer[];
   p?: Offer;
   shared: boolean;
@@ -268,7 +204,7 @@ function Product({
     try {
       const result = await applyOffers(next, shared ? "shared" : "draft", etag);
       if (result === "draft" || result === "shared") {
-        window.location.assign("/#catalog");
+        onSaved();
         return;
       }
       say(
@@ -335,7 +271,7 @@ function Product({
     </div>
   );
   return (
-    <form onSubmit={save}>
+    <form onSubmit={save} onChange={dirty}>
       <nav className="ed-links" aria-label="Разделы карточки">
         <a href="#terms">Цены</a>
         <a href="#rank">Позиция</a>
@@ -725,7 +661,7 @@ function Product({
                 onClick={async () => {
                   if (confirm("Сбросить все личные изменения каталога?")) {
                     await applyOffers([], "reset", "");
-                    location.reload();
+                    onSaved();
                   }
                 }}
               >

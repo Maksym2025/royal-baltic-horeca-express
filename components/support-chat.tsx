@@ -67,7 +67,7 @@ export function SupportChat({consultEnabled=false, readOnly=false}:{consultEnabl
   }
 
   return (
-    <div className={styles.root}>
+    <div data-store-chat className={styles.root}>
       <button ref={launcher} type="button" className={styles.launcher} onClick={openChat}
         aria-controls={id} aria-haspopup="dialog" aria-expanded={open} aria-label={copy.open}>
         <MessagesSquare size={25} aria-hidden="true" />

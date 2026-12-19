@@ -1,0 +1,25 @@
+body:has(.store-admin-root)
+  :is(.rb-reference-header, footer, [data-store-chat]) {
+  display: none;
+}
+body:has(.store-admin-root) {
+  margin: 0;
+  background: #f5f7fa;
+  color-scheme: light;
+}
+.store-admin-root {
+  min-height: 100dvh;
+  color: #142d40;
+  background: #f5f7fa;
+  font:
+    14px/1.5 "Instrument Sans",
+    Arial,
+    sans-serif;
+}
+.store-admin-root * {
+  box-sizing: border-box;
+}
+.store-admin-root :focus-visible {
+  outline: 3px solid #2892ca;
+  outline-offset: 3px;
+}

@@ -1,5 +1,5 @@
 export function rehearsal(env = process.env) {
   return env.VERCEL_ENV === "preview"
-    ? env.VERCEL_GIT_COMMIT_REF === "codex/hero-glass-catalog"
+    ? ["codex/hero-glass-catalog", "feature/horeca-admin-tailadmin-v2"].includes(env.VERCEL_GIT_COMMIT_REF || "")
     : !env.VERCEL_ENV && !env.VERCEL && env.HORECA_LOCAL_REHEARSAL === "1";
 }
