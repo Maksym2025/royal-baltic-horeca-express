@@ -15,13 +15,26 @@
   font-size: clamp(32px, 3.65vw, 58px);
   text-wrap: pretty;
 }
-.rb-home-showcase .rb-captain-ctas .rb-catalog-glow {
-  background: transparent;
-  border-color: #b6e4ffb8;
-  box-shadow: none;
-  border-radius: 6px;
+@media (min-width: 901px) {
+  .rb-home-showcase .rb-captain-ctas { padding-inline-start: clamp(40px, 5vw, 80px); }
 }
-.rb-home-showcase .rb-captain-ctas .rb-catalog-glow:hover { background: #d3efff20; box-shadow: none; }
+.rb-home-showcase .rb-captain-ctas .rb-catalog-glow {
+  min-height: 50px;
+  padding: 14px 24px;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 999px;
+  border-color: #dcf4ff99;
+  background: linear-gradient(165deg, #ffffff35, #ffffff0a 58%, #b2e8ff20), #0a294ab8;
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+  box-shadow: inset 0 1px 1px #ffffff70, inset 0 -1px 2px #c6ecff40, 0 6px 18px #00132b40;
+}
+.rb-home-showcase .rb-captain-ctas .rb-catalog-glow:hover {
+  background-color: #17557dcc;
+  box-shadow: inset 0 1px 2px #ffffff90, 0 6px 20px #00132b55;
+}
+.rb-home-showcase .rb-captain-ctas .rb-catalog-glow:active { background-color: #082039; }
 .rb-home-showcase .rb-captain-ctas .rb-catalog-glow:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .rb-home-showcase .rb-captain-trust {
   width: 100%;
