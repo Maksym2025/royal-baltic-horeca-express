@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
+  X,
   CheckCircle2,
   Minus,
   Plus,
   Search,
-  ShoppingBag,
+  ShoppingCart,
   ShieldCheck,
   LogOut,
   Truck,
@@ -338,7 +339,7 @@ function CommerceSession({
           <div className="rb-notice" role="status">
             {notice}
             <button aria-label={t("close")} onClick={() => setNotice("")}>
-              ×
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -451,7 +452,7 @@ function CommerceSession({
                             />
                           ) : (
                             <div className="rb-product-placeholder">
-                              <ShoppingBag size={38} />
+                              <ShoppingCart size={38} />
                             </div>
                           )}
                           <span
@@ -541,7 +542,7 @@ function CommerceSession({
               </section>
               <aside className="rb-cart" id="cart">
                 <header>
-                  <ShoppingBag size={21} />
+                  <ShoppingCart size={21} />
                   <h2>{t("cart")}</h2>
                   <span>{Object.values(cart).reduce((a, b) => a + b, 0)}</span>
                 </header>
@@ -659,7 +660,7 @@ function CommerceSession({
               </aside>
             </div>
             <a href="#cart" className="rb-mobile-cart">
-              <ShoppingBag size={20} />
+              <ShoppingCart size={20} />
               {t("cart")} · {Object.values(cart).reduce((a, b) => a + b, 0)}
               <b>{money(net + vat)}</b>
             </a>

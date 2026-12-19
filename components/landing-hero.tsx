@@ -2,7 +2,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowUpRight,
+  ArrowRight,
+  CalendarDays,
+  ScanBarcode,
+  Snowflake,
   Fish,
   Package,
   Repeat2,
@@ -22,7 +25,7 @@ export function CatalogButton() {
     <Link href="/#catalog" className="rb-motion-cta">
       <span>{designCopy[locale].explore}</span>
       <span className="rb-motion-arrow" aria-hidden="true">
-        <ArrowUpRight size={22} />
+        <ArrowRight size={22} />
       </span>
     </Link>
   );
@@ -48,14 +51,14 @@ export function LandingHero({ welcome = false, preview = false, showcase = false
           <h1 className="rb-home-hero-title">{hero.title}</h1>
           <p className="rb-captain-subtitle">{hero.subtitle}</p>
           <div className="rb-captain-ctas">
-            <Link className="rb-captain-secondary rb-catalog-glow" href={showcase ? "#catalog" : "/live"}>{hero.secondary}<ArrowUpRight size={20}/></Link>
+            <Link className="rb-captain-secondary rb-catalog-glow" href={showcase ? "#catalog" : "/live"}>{hero.secondary}<ArrowRight size={20} aria-hidden="true"/></Link>
           </div>
         </div>
-        <div className="rb-captain-trust">{hero.trust.map((label,index)=>{const Icon=[Truck,Thermometer,Fish,Package][index];return <div key={label}><Icon size={22} aria-hidden="true"/><span>{label}</span></div>})}</div>
+        <div className="rb-captain-trust">{hero.trust.map((label,index)=>{const Icon=[Truck,Snowflake,ScanBarcode,CalendarDays][index];return <div key={label}><Icon size={22} aria-hidden="true"/><span>{label}</span></div>})}</div>
       </section>
       {!welcome && (
         <>
-          {!showcase && <section className="market-range" aria-label={c.selection}>{[["salmon",0],["seafood",1],["whitefish",2],["roe",3]].map(([key,i])=><Link href={"/?category="+key+"#catalog"} key={key}><Image src={`/images/product-${i}.jpg`} alt="" width={360} height={240}/><span>{c[key as "salmon"]} ↗</span></Link>)}</section>}
+          {!showcase && <section className="market-range" aria-label={c.selection}>{[["salmon",0],["seafood",1],["whitefish",2],["roe",3]].map(([key,i])=><Link href={"/?category="+key+"#catalog"} key={key}><Image src={`/images/product-${i}.jpg`} alt="" width={360} height={240}/><span>{c[key as "salmon"]} <ArrowRight size={16} aria-hidden="true"/></span></Link>)}</section>}
           {preview && <MarketSections/>}
           {showcase && <Storefront anchor="catalog" showcase />}
           {!preview && !showcase && <><section className="rb-home-shortcuts" aria-label={t("orders")}>
@@ -109,7 +112,7 @@ export function LandingHero({ welcome = false, preview = false, showcase = false
         </ol>
         <Link className="rb-primary" href="/live">
           {c.explore}
-          <ArrowUpRight size={20} aria-hidden="true" />
+          <ArrowRight size={20} aria-hidden="true" />
         </Link>
       </section>}
       <section className="rb-home-section">

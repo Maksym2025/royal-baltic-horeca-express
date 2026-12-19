@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ContentItem } from "@/lib/server/content";
 import type { LiveProduct } from "@/lib/live-api";
@@ -24,7 +24,7 @@ export function HomeGroups() {
     {(["salmon", "seafood", "whitefish", "roe"] as const).map((group, i) =>
       <Link href={`/?category=${group}#catalog`} key={group}>
         <Image src={`/images/product-${i}.jpg`} alt="" width={360} height={180} />
-        <span>{c[group]} <ArrowUpRight size={16} aria-hidden="true" /></span>
+        <span>{c[group]} <ChevronRight size={16} aria-hidden="true" /></span>
       </Link>
     )}
   </nav>;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
-import { MessageCircle, X } from "lucide-react";
+import { MessagesSquare, X } from "lucide-react";
 import { useI18n } from "./i18n-provider";
 import {
   answerFor, classifySupportQuestion, greetingFor, quickTopics, supportCopy, supportLinks, type SupportTopic,
@@ -70,7 +70,7 @@ export function SupportChat({consultEnabled=false, readOnly=false}:{consultEnabl
     <div className={styles.root}>
       <button ref={launcher} type="button" className={styles.launcher} onClick={openChat}
         aria-controls={id} aria-haspopup="dialog" aria-expanded={open} aria-label={copy.open}>
-        <MessageCircle size={25} aria-hidden="true" />
+        <MessagesSquare size={25} aria-hidden="true" />
       </button>
       <dialog ref={dialog} className={styles.dialog} id={id} aria-labelledby={id + "-title"} onClose={afterClose}>
         <header className={styles.header}>

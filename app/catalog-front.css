@@ -30,3 +30,7 @@
 @media (max-width: 700px) {
   .rb-store#catalog { scroll-margin-block-start: 70px; }
 }
+
+.rb-view-switch button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.rb-view-switch button svg { flex: none; }
+:is(.rb-reference-header,.rb-landing,.rb-store,.rb-arena-detail) svg.lucide { stroke-width: 1.8; }
