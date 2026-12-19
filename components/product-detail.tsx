@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {ChevronRight,Package} from 'lucide-react';
+import {ChevronRight,Package,ArrowRight,PackagePlus} from 'lucide-react';
 import {cardCommercialCopy} from '@/lib/i18n/card-commercial-copy';
 import {catalogCartonLimit, catalogTemperature, clampCartons, countryOfOrigin, palletCartons} from '@/lib/catalog-purchase';
 import {remainingCartons} from '@/lib/cart-math';
@@ -102,13 +102,13 @@ export function ProductDetail({id}:{id:string}){
              <CatalogStepper boxes={boxes} onChange={(n)=>{setQuantity(n);setAdded(false)}} max={max} weight={p.unitWeight} disabled={disabled} title={title} />
              <button type="button" className="rb-arena-button rb-arena-detail-add" disabled={disabled} onClick={add}>
                <Package size={20} aria-hidden="true"/>
-               {c.add}
+               <PackagePlus size={16} aria-hidden="true" /> {c.add}
              </button>
            </div>
            <p className="rb-arena-total" aria-live="polite">{copy.total} <strong><bdi>{formatCatalogMoney(boxes*p.priceNetto,locale)}</bdi></strong></p>
            </>}
            {added&&<p role="status">{c.added}</p>}
-           {added&&<Link className="rb-secondary" href="/cart">{c.viewCart} →</Link>}
+           {added&&<Link className="rb-secondary" href="/cart">{c.viewCart} <ArrowRight size={16} aria-hidden="true" className="inline-block align-middle" /></Link>}
            {locked&&<p role="alert">{t('orderLocked')} <Link href="/checkout">{c.checkout}</Link></p>}
            {failed&&<p role="alert">{t('error')}</p>}
          </div>

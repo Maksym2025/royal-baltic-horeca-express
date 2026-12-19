@@ -9,7 +9,10 @@ import { CatalogFilterPanel, catalogToolbarCopy } from "./catalog-filter-panel";
 import { facetGroups, facetOptions, matchesFacets, matchesCatalogCategory, matchesCatalogQuery, productFacets, type FacetGroup, type FacetSelection, type FacetValue } from "@/lib/catalog-facets";
 import {
   Search,
-  ShoppingBag,
+  ShoppingCart,
+  ArrowRight,
+  LayoutGrid,
+  List,
   Package,
 } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
@@ -159,7 +162,7 @@ export function Storefront({
               <Heading>{t(basket ? "cart" : "catalog")}</Heading>
             </div>
             {!showcase && <Link href={basket ? "/live" : "/cart"} className="rb-secondary">
-              <ShoppingBag size={20} />
+              <ShoppingCart size={20} />
               {basket ? c.continue : c.viewCart} · {count}
             </Link>}
           </div>
@@ -174,7 +177,7 @@ export function Storefront({
       {featured ? (
         <div className="rb-home-heading">
           <h2>{t("catalog")}</h2>
-          <Link href="/live">{c.continue} →</Link>
+          <Link href="/live">{c.continue} <ArrowRight size={16} aria-hidden="true" className="inline-block align-middle" /></Link>
         </div>
       ) : !basket ? (
         <>
@@ -218,7 +221,7 @@ export function Storefront({
         {notice}
       </p>
       {!featured && !basket && <div className="rb-view-switch" role="group" aria-label={t("catalog")}>
-        {(["grid", "quick"] as const).map((mode, i) => <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)}>{toolbar.view[i]}</button>)}
+        {(["grid", "quick"] as const).map((mode, i) => <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)}>{mode === "grid" ? <LayoutGrid size={16} aria-hidden="true"/> : <List size={16} aria-hidden="true"/>}{toolbar.view[i]}</button>)}
       </div>}
       {loading ? (
         <div className="rb-store-loading" role="status">
@@ -255,7 +258,7 @@ export function Storefront({
       {!showcase && !featured && count > 0 && (
         <aside className="rb-shop-basket" aria-label={t("cart")}>
           <div>
-            <ShoppingBag size={22} />
+            <ShoppingCart size={22} />
             <span>
               {c.box}: {count}
             </span>
@@ -264,7 +267,7 @@ export function Storefront({
             </strong>
           </div>
           <Link href={basket ? "/checkout" : "/cart"} className="rb-primary">
-            {basket ? c.checkout : c.viewCart} →
+            {basket ? c.checkout : c.viewCart} <ArrowRight size={16} aria-hidden="true" className="inline-block align-middle" />
           </Link>
         </aside>
       )}

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { TiltedCard } from "./tilted-card";
 import Link from "next/link";
-import { ArrowUpRight, Package, ShoppingBag } from "lucide-react";
+import { ArrowRight, Package, PackagePlus } from "lucide-react";
 import { cardCommercialCopy } from "@/lib/i18n/card-commercial-copy";
 import { catalogCartonLimit, clampCartons } from "@/lib/catalog-purchase";
 import { catalogAvailable } from "@/lib/catalog-presentation";
@@ -26,7 +27,7 @@ export function ArenaProductCard({ product, title, current, ready, locked, chang
   const available = catalogAvailable(product);
   const collection = productCollectionLabel(product, locale);
   return (
-    <article className={`rb-shop-product rb-arena-card${row ? " rb-arena-row" : ""}`}>
+    <TiltedCard row={row} className={`rb-shop-product rb-arena-card${row ? " rb-arena-row" : ""}`}>
       <Link href={href} className="rb-arena-photo" aria-label={title}>
         <CatalogPhoto title={title} src={photo} />
         <CatalogPhotoBadge product={product} />
@@ -47,12 +48,12 @@ export function ArenaProductCard({ product, title, current, ready, locked, chang
             ? <CatalogStepper boxes={current} onChange={(n) => change(product, n-current)} min={0} max={max} weight={product.unitWeight} disabled={!ready || locked} title={title} />
             : <CatalogStepper boxes={boxes} onChange={setSelected} max={max} weight={product.unitWeight} disabled={disabled} title={title} />}
           {current === 0 && <button type="button" className="rb-arena-button rb-add-to-cart" disabled={disabled} onClick={() => change(product, boxes)} aria-label={`${c.add}: ${title}`}>
-            <ShoppingBag size={15} aria-hidden="true" />
+            <PackagePlus size={15} aria-hidden="true" />
             {c.add} · {formatCatalogMoney(boxes * product.priceNetto, locale)}
           </button>}
         </div>}
-        {displayOnly && !row && <Link className="rb-arena-view" href={href} aria-label={`${cardCommercialCopy[locale].details}: ${title}`}>{cardCommercialCopy[locale].details} <ArrowUpRight size={14} aria-hidden="true" /></Link>}
+        {displayOnly && !row && <Link className="rb-arena-view" href={href} aria-label={`${cardCommercialCopy[locale].details}: ${title}`}>{cardCommercialCopy[locale].details} <ArrowRight size={14} aria-hidden="true" /></Link>}
       </div>
-    </article>
+    </TiltedCard>
   );
 }

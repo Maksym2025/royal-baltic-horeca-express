@@ -1,0 +1,332 @@
+body:has(.rb-editor) {
+  background: #f3f6fa;
+  margin: 0;
+}
+.rb-editor {
+  color: #10283f;
+  font:
+    15px/1.45 Arial,
+    sans-serif;
+  max-width: 1160px;
+  margin: auto;
+  padding: 28px 30px 64px;
+  --blue: #1263ad;
+}
+.rb-editor * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.rb-editor h1,
+.rb-editor h2 {
+  margin: 0;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rb-editor h1 {
+  font-size: 32px;
+  margin-right: auto;
+}
+.rb-editor h2 {
+  font-size: 20px;
+  margin-bottom: 16px;
+}
+.rb-editor p {
+  color: #51657a;
+  font-size: 14px;
+  margin: 12px 0 18px;
+}
+.ed-head,
+.ed-row,
+.ed-total,
+.rb-editor button,
+.ed-upload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ed-head,
+.ed-total {
+  justify-content: space-between;
+}
+.ed-head:first-child {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #d6e0e9;
+  margin-bottom: 24px;
+}
+.ed-head a {
+  color: var(--blue);
+  margin-left: auto;
+  font-weight: bold;
+}
+.ed-grid,
+.ed-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  align-items: start;
+}
+.ed-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.rb-editor section,
+.ed-save {
+  background: white;
+  border: 1px solid #dce5ed;
+  box-shadow: 0 3px 12px #16324805;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+.rb-editor label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 14px;
+}
+.rb-editor input,
+.rb-editor select,
+.rb-editor textarea,
+.rb-editor button,
+.rb-editor .ed-upload {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #c8d6e3;
+  border-radius: 9px;
+  padding: 10px 12px;
+  min-height: 44px;
+  width: 100%;
+  margin-top: 5px;
+  font-weight: 400;
+}
+.rb-editor textarea {
+  resize: vertical;
+  display: block;
+}
+.rb-editor input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+  vertical-align: middle;
+  margin: 0 9px 0 0;
+}
+.rb-editor input[type="range"] {
+  padding: 0;
+  min-height: 22px;
+}
+.rb-editor input {
+  accent-color: var(--blue);
+}
+.rb-editor :focus-visible,
+.rb-editor .ed-upload:focus-within {
+  outline: 3px solid #66b2ff;
+  outline-offset: 2px;
+}
+.rb-editor button,
+.rb-editor .ed-upload {
+  cursor: pointer;
+  justify-content: center;
+  display: flex;
+  width: auto;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  gap: 6px;
+}
+.rb-editor button:hover,
+.rb-editor .ed-upload:hover {
+  border-color: var(--blue);
+}
+.rb-editor button[aria-pressed="true"],
+.ed-total {
+  border-color: var(--blue);
+  color: #075693;
+  background: #eaf4ff;
+}
+.rb-editor button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ed-head select {
+  width: min(350px, 100%);
+  margin: 0;
+}
+.ed-row {
+  margin: 6px 0 16px;
+}
+.ed-row button {
+  min-height: 38px;
+  padding: 7px 12px;
+}
+.ed-row .ed-thumb {
+  position: relative;
+  width: 17%;
+  aspect-ratio: 4/3;
+  padding: 2px;
+  overflow: hidden;
+}
+.ed-thumb[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.ed-upload {
+  position: relative;
+  overflow: hidden;
+}
+.ed-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ed-frame {
+  position: relative;
+  aspect-ratio: 4/3;
+  border-radius: 11px;
+  background: #eef3f8;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+}
+.rb-editor .pf-arrows button {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 50%;
+  padding: 0;
+}
+.ed-grid aside {
+  position: sticky;
+  top: 14px;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+}
+.ed-grid aside section {
+  padding: 18px;
+  margin-bottom: 12px;
+}
+.ed-grid aside p {
+  max-height: 64px;
+  overflow: auto;
+}
+.ed-grid aside p:last-child {
+  margin-bottom: 0;
+}
+.ed-grid aside strong {
+  font-size: 19px;
+}
+.ed-total {
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.ed-save {
+  padding: 12px;
+  position: sticky;
+  bottom: 0;
+}
+.ed-save div:not(:empty) {
+  padding: 8px;
+  color: #963e1f;
+}
+.ed-save button {
+  width: 100%;
+  border: 0;
+}
+.ed-save button:first-of-type,
+.ed-head > button {
+  background: var(--blue);
+  color: white;
+}
+@media (max-width: 900px) {
+  .rb-editor {
+    padding: 16px 12px 90px;
+  }
+  .rb-editor h1 {
+    font-size: 26px;
+    width: 100%;
+  }
+  .ed-grid {
+    display: block;
+  }
+  .ed-grid aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .ed-save {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: 0;
+    z-index: 10;
+    border-radius: 0;
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .ed-save div {
+    width: 100%;
+  }
+  .ed-save button {
+    flex: 1;
+    padding: 6px;
+    font-size: 13px;
+  }
+  .rb-editor section {
+    padding: 16px;
+  }
+  .ed-row {
+    gap: 5px;
+  }
+  .ed-row button {
+    padding: 6px 8px;
+  }
+  .ed-pair {
+    gap: 0 10px;
+  }
+  .rb-editor label {
+    font-size: 13px;
+  }
+  .rb-editor input,
+  .rb-editor select {
+    padding: 8px;
+    font-size: 16px;
+  }
+  .ed-head select {
+    width: 100%;
+  }
+}
+.rb-editor fieldset.ed-grid {
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.rb-editor section {
+  scroll-margin-top: 100px;
+}
+.ed-links {
+  display: flex;
+  gap: 14px;
+  color: #075693;
+  font-size: 14px;
+  font-weight: 600;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.ed-links a:hover {
+  text-decoration: underline;
+}
+@media (min-width: 901px) {
+  .ed-mobile {
+    display: none;
+  }
+}

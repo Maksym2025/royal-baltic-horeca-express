@@ -1,3 +1,4 @@
+import { rehearsal } from "./rehearsal";
 export const storeAdminHome = "/admin/store";
 export const storeAdminLogin = "/admin/store/login";
 export const storeAdminProject = "rvefhqqlchnqjrnxzpnh";
@@ -11,6 +12,7 @@ export function storeAdminCatalogSource(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export function storeAdminEnabled(env: NodeJS.ProcessEnv = process.env) {
+  if (rehearsal(env)) return true;
   if (env.VERCEL_ENV === "production") {
     return env.HORECA_STORE_ADMIN_ENABLED === "1"
       && (!env.HORECA_PUBLIC_CATALOG_SOURCE || env.HORECA_PUBLIC_CATALOG_SOURCE === "projection")
