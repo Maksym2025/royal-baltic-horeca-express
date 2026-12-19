@@ -1,6 +1,6 @@
 import {rehearsal} from "@/lib/rehearsal";
-import {Editor} from "@/components/express/editor";
-import {published, sharedToken} from "@/lib/server/preview-offers";
+import {Editor} from "@/components/express/workspace";
+import {offers, published, sharedToken} from "@/lib/server/preview-offers";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Boxes, Cable, PackageCheck } from "lucide-react";
@@ -23,7 +23,11 @@ const externalSystems = [
 export default async function StoreAdminPage() {
   if (!storeAdminEnabled()) notFound();
   if (!(await hasStoreAdmin())) redirect(storeAdminLogin);
-  if(rehearsal()){const {rows,etag}=await published();return <Editor rows={rows} owner shared={!!sharedToken()} etag={etag}/>}
+  if (rehearsal()) {
+    if (!sharedToken()) return <Editor rows={await offers(true)} owner />;
+    const { rows, etag } = await published();
+    return <Editor rows={rows} owner shared etag={etag} />;
+  }
   const products = process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF === storeAdminProject
     ? await readPublicCatalogProjection({ allowUnpublished: true }).catch(() => null) : null;
   const categories = products ? new Set(products.map(product => product.category)).size : null;
