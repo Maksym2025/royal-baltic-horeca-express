@@ -10,6 +10,7 @@ export function proxy(request: NextRequest) {
     if (read && path === "/live")
       return NextResponse.redirect(new URL("/#catalog", request.url));
     if (
+      (path === "/admin/store/preview" && (read || request.method === "POST")) ||
       (storeAdminEnabled() && storeAdminAllowed(path, request.method)) ||
       (read &&
         [

@@ -24,6 +24,7 @@ import {
   CalendarDays,
   LayoutGrid,
   ChevronDown,
+  ShieldCheck,
   ScanBarcode,
   List,
   CheckCircle2,
@@ -199,7 +200,16 @@ export function ExpressHeader({ offers }: { offers: Offer[] }) {
         <UserRound size={21} />
         <span>{c.cab}</span>
       </Link>
-
+      <Link
+        href="/admin/store/login"
+        prefetch={false}
+        className="hx-admin"
+        aria-label={"Admin · " + c.admin}
+        title={c.admin}
+      >
+        <ShieldCheck size={19} />
+        <span>Admin</span>
+      </Link>
       <a
         href="/cart"
         title={t("cart")}
@@ -856,7 +866,7 @@ export function ExpressShop({
               {!results.length && <p role="status">{c.none}</p>}
               <small className="hx-note">
                 {c.test} ·{" "}
-                
+                <Link prefetch={false} href="/admin/store/login">{c.admin}</Link>
               </small>
             </section>
           ) : (
