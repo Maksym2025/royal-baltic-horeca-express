@@ -69,6 +69,7 @@ function CommerceSession({
   const router = useRouter();
   const [view, setView] = useState<View>(initialView);
   const [company, setCompany] = useState<LiveCompany | null>(null);
+  const [profileEditable, setProfileEditable] = useState(false);
   const [role, setRole] = useState("CUSTOMER");
   const [products, setProducts] = useState<LiveProduct[]>([]);
   const [categories, setCategories] = useState<LiveCategory[]>([]);
@@ -104,6 +105,7 @@ function CommerceSession({
       setError(false);
       setCompany(result.company);
       setRole(result.role);
+      setProfileEditable(result.profileEditable === true);
       if (
         result.company?.verified &&
         result.company.approvalStatus === "APPROVED"
@@ -372,7 +374,7 @@ function CommerceSession({
             </button>
           </section>
         ) : view === "account" ? (
-          <AccountPanel company={company} onSave={setCompany} />
+          <AccountPanel company={company} onSave={setCompany} editable={profileEditable} />
         ) : view === "orders" ? (
           <OrderHistory orders={orders} onRepeat={repeat} />
         ) : (

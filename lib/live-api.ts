@@ -102,7 +102,7 @@ export type OrderRequest = {
 };
 export const liveApi = {
   company: () =>
-    apiJson<{ company: LiveCompany | null; role: "ADMIN" | "CUSTOMER" }>(
+    apiJson<{ company: LiveCompany | null; role: "ADMIN" | "CUSTOMER"; profileEditable: boolean }>(
       "/api/company",
     ),
   profile: () => apiJson<LiveCompany>("/api/profile"),
