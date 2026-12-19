@@ -404,7 +404,7 @@
     display: none;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 840px) {
   .hx-nav.rb-reference-header {
     display: grid;
     grid-template-columns: minmax(0,1fr) auto auto auto auto;
@@ -462,6 +462,9 @@
   .hx-nav .rb-header-search input {
     font-size: 14px;
   }
+  .hx-nav .rb-header-categories summary span { display: none; }
+}
+@media (max-width: 700px) {
   .hx-root .ex-tools > div {
     gap: 6px;
   }
