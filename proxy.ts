@@ -32,7 +32,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.json(null, { status: 404 });
   }
   if (!isolatedShowcase(storeAdminCatalogSource(), process.env.VERCEL_ENV)) return NextResponse.next();
-  if (storeAdminEnabled() && storeAdminAllowed(request.nextUrl.pathname, request.method)) {
+  if ((netlifyShowcase() || storeAdminEnabled()) && storeAdminAllowed(request.nextUrl.pathname, request.method)) {
     const response = NextResponse.next();
     response.headers.set("Cache-Control", "private, no-store");
     // Keep a same-origin Origin header for native Next form submissions.

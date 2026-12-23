@@ -43,21 +43,15 @@ test("narrow routing exception leaves old admin, catalog writes, and commerce cl
   }
 });
 
-// The production reader is separately provisioned; Netlify cannot inherit admin access.
-test("Netlify migration forces projection and denies admin even with rehearsal flags", () => {
-  const old = process.env.HORECA_NETLIFY_SHOWCASE;
-  process.env.HORECA_NETLIFY_SHOWCASE = "1";
-  try {
-    const env = { VERCEL_ENV: "preview", HORECA_STORE_ADMIN_PREVIEW: "1", HORECA_LOCAL_REHEARSAL: "1", HORECA_PUBLIC_CATALOG_SOURCE: "legacy" };
-    assert.equal(storeAdminCatalogSource(env), "projection");
-    assert.equal(storeAdminEnabled(env), false);
-  } finally {
-    if(old === undefined) delete process.env.HORECA_NETLIFY_SHOWCASE;
-    else process.env.HORECA_NETLIFY_SHOWCASE = old;
-  }
+test("Netlify migration forces projection but owner editing requires explicit independent setup", () => {
+  const env = { HORECA_NETLIFY_SHOWCASE: "1", VERCEL_ENV: "preview", HORECA_STORE_ADMIN_PREVIEW: "1", HORECA_LOCAL_REHEARSAL: "1", HORECA_PUBLIC_CATALOG_SOURCE: "legacy" };
+  assert.equal(storeAdminCatalogSource(env), "projection");
+  assert.equal(storeAdminEnabled(env), false);
+  const configured = { ...env, HORECA_NETLIFY_ADMIN_ENABLED:"1", HORECA_CATALOG_SUPABASE_PROJECT_REF:storeAdminProject, HORECA_STORE_ADMIN_PUBLISHABLE_KEY:"sb_publishable_synthetic0000000000", HORECA_STORE_ROOT_ID:"11111111-1111-4111-8111-111111111111", HORECA_STORE_ROOT_EMAIL:"owner@example.test" };
+  assert.equal(storeAdminEnabled(configured), true);
+  assert.equal(storeAdminEnabled({...configured,HORECA_STORE_ROOT_EMAIL:"not-an-email"}), false);
+  assert.equal(storeAdminEnabled({...configured,HORECA_CATALOG_SUPABASE_PROJECT_REF:"other-project"}), false);
 });
-
-
 test("Netlify test shop permits the browser-only basket but no checkout, auth, or writes", () => {
   assert.equal(isolatedStorefrontRoute("/cart", "GET", true), "allow");
   assert.equal(isolatedStorefrontRoute("/cart", "GET"), "closed");

@@ -22,3 +22,13 @@ export async function logout() {
   await clearStoreAdmin();
   redirect(storeAdminLogin);
 }
+
+export async function publishMerchandising(form: FormData) {
+  guard();
+  let failed = false;
+  try {
+    const { writeOwnerMerchandising } = await import("@/lib/server/netlify-admin");
+    await writeOwnerMerchandising(form);
+  } catch { failed = true; }
+  redirect(storeAdminHome + (failed ? "?publication=error" : "?publication=saved") + "#store-products");
+}

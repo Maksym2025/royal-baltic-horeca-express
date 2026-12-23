@@ -1,3 +1,7 @@
+import { cache } from "react";
+import { readNetlifyMerchandising } from "./public-catalog-projection";
+import { merchandisingOffers } from "../netlify-merchandising";
+import { storeAdminEnabled } from "../store-admin-policy";
 import { carton } from "../express-offers";
 import { cookies } from "next/headers";
 import { createHmac } from "node:crypto";
@@ -136,12 +140,10 @@ export async function offers(all = false): Promise<Offer[]> {
   return all ? rows : rows.filter((p) => p.status !== "withdrawn");
 }
 
-// The requested reference storefront uses synthetic fixtures. On Netlify do not read
-// draft cookies, private Vercel Blob, authorization data or any live stock.
-export async function displayOffers(): Promise<Offer[]> {
-  return netlifyShowcase()
-    ? initial.filter(p => p.status !== "withdrawn").map(p => ({
-        ...p, stock: 0, status: "out_of_stock" as const, cents: 0, unit: undefined, previous: undefined,
-      }))
-    : offers();
-}
+// Display-only metadata; all commerce and physical stock remain closed.
+export const displayOffers = cache(async (): Promise<Offer[]> => {
+  if (!netlifyShowcase()) return offers();
+  if (!storeAdminEnabled()) return merchandisingOffers();
+  try { return merchandisingOffers(await readNetlifyMerchandising()); }
+  catch { return merchandisingOffers(); }
+});

@@ -141,7 +141,7 @@ export function catalogProjectionRows(
 
 let pool: Pool | undefined;
 
-export async function readPublicCatalogProjection(options: { allowUnpublished?: boolean } = {}) {
+function catalogPool() {
   const netlify = netlifyShowcase();
   const production = process.env.VERCEL_ENV === "production" || netlify;
   const projectRef = process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF;
@@ -162,7 +162,16 @@ export async function readPublicCatalogProjection(options: { allowUnpublished?: 
     }
     pool.on("error", () => console.error("Public catalog projection connection failed."));
   }
-  const { rows } = await pool.query<{ cards: unknown; validUntil: unknown }>(catalogProjectionSelect).catch((error: unknown) => {
+  return pool;
+}
+export async function readNetlifyMerchandising() {
+  if (!netlifyShowcase()) throw Error("NETLIFY_ONLY");
+  return (await catalogPool().query("SELECT product_id, price_kg_cents, available FROM horeca_showcase.netlify_merchandising")).rows as unknown;
+}
+export async function readPublicCatalogProjection(options: { allowUnpublished?: boolean } = {}) {
+  const netlify = netlifyShowcase();
+  const production = process.env.VERCEL_ENV === "production" || netlify;
+  const { rows } = await catalogPool().query<{ cards: unknown; validUntil: unknown }>(catalogProjectionSelect).catch((error: unknown) => {
     const code = error instanceof Error && "code" in error ? error.code : undefined;
     const failure =
       code === "28P01" || code === "28000" ? "authentication" :

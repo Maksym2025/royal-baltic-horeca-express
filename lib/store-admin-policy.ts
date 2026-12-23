@@ -9,12 +9,16 @@ export function storeAdminBranch(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export function storeAdminCatalogSource(env: NodeJS.ProcessEnv = process.env) {
-  if (netlifyShowcase()) return "projection";
+  if ((env === process.env ? netlifyShowcase() : netlifyShowcase(env))) return "projection";
   return storeAdminBranch(env) ? "projection" : env.HORECA_PUBLIC_CATALOG_SOURCE;
 }
 
 export function storeAdminEnabled(env: NodeJS.ProcessEnv = process.env) {
-  if (netlifyShowcase()) return false;
+  if ((env === process.env ? netlifyShowcase() : netlifyShowcase(env))) return env.HORECA_NETLIFY_ADMIN_ENABLED === "1"
+    && env.HORECA_CATALOG_SUPABASE_PROJECT_REF === storeAdminProject
+    && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.HORECA_STORE_ROOT_EMAIL ?? "")
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(env.HORECA_STORE_ROOT_ID ?? "")
+    && /^sb_publishable_[A-Za-z0-9_-]{16,100}$/.test(env.HORECA_STORE_ADMIN_PUBLISHABLE_KEY ?? "");
   if (rehearsal(env)) return true;
   if (env.VERCEL_ENV === "production") {
     return env.HORECA_STORE_ADMIN_ENABLED === "1"

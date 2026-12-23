@@ -1,3 +1,4 @@
+import {netlifyShowcase} from "@/lib/isolated-storefront";
 import {rehearsal} from "@/lib/rehearsal";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import styles from "../store-admin.module.css";
 export const metadata: Metadata = { title: "Вход Root Admin", robots: { index: false, follow: false } };
 
 export default async function StoreAdminSignIn({ searchParams }: { searchParams: Promise<{ error?: string; step?: string }> }) {
-  if (!storeAdminEnabled()) notFound();
+  if (!storeAdminEnabled() && !netlifyShowcase()) notFound();
   if (await hasStoreAdmin()) redirect(storeAdminHome);
   const config = storeAdminSettings();
   const query = await searchParams;
@@ -23,7 +24,7 @@ export default async function StoreAdminSignIn({ searchParams }: { searchParams:
         <p className={styles.description}>Отдельный вход владельца. Покупатели не получают доступ к панели.</p>
       </div>
       {rehearsal()&&<Link className={styles.button} href="/admin/store/preview">Открыть панель тестового магазина</Link>}
-      {!config ? <p className={styles.error}>Вход ещё не настроен в этой среде.</p> : <>
+      {!config ? <p className={styles.error}>{netlifyShowcase() ? "Тестовая панель подготовлена. Вход владельца будет доступен после завершения настройки двухфакторной защиты." : "Вход ещё не настроен в этой среде."}</p> : <>
         {query.error === "1" && <p className={styles.error} role="alert">Вход не подтверждён. Проверьте данные и повторите попытку.</p>}
         {mfa ? <form action={verify} className={styles.form}>
           <label htmlFor="root-code">Код из приложения-аутентификатора</label>

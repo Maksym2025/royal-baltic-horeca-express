@@ -104,9 +104,13 @@ export async function finishStoreAdmin(code: unknown) {
   } catch { return false; }
 }
 
-export async function hasStoreAdmin() {
+export async function storeAdminSession() {
   const config = storeAdminSettings();
-  return Boolean(config && await verified(config, (await cookies()).get(full)?.value, "aal2"));
+  const session = config && await verified(config, (await cookies()).get(full)?.value, "aal2");
+  return config && session ? { key: config.key, token: session.token } : null;
+}
+export async function hasStoreAdmin() {
+  return Boolean(await storeAdminSession());
 }
 
 export async function clearStoreAdmin() {

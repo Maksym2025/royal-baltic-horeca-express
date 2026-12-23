@@ -103,6 +103,7 @@ const recovery = {
   weeklySub:
     "Notre sélection de la semaine pour votre carte.|Our weekly selection for your menu.|Unsere Auswahl für Ihre Wochenkarte.|Подборка для меню на эту неделю.|اختيارات الأسبوع لقائمتك",
   deal: "Offre de la semaine|Weekly special|Angebot der Woche|Акционный товар недели|عرض الأسبوع",
+  featuredProduct: "Produit à découvrir|Featured product|Produkt im Fokus|Товар недели|منتج مميز",
   catalog:
     "Catalogue de gros|Wholesale catalogue|Großhandelskatalog|Оптовый каталог|كتالوج الجملة",
   notes:

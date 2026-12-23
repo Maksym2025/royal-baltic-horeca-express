@@ -196,7 +196,7 @@ export function ExpressHeader({ offers, readOnlyDemo = false }: { offers: Offer[
         </label>
         <span>· € EUR</span>
       </div>
-      {readOnlyDemo && <span className="hx-admin" title={c.test} aria-label={"Admin · " + c.test}><ShieldCheck size={19} /><span>Admin</span></span>}
+      {readOnlyDemo && <a className="hx-admin" href="/admin/store/login"><ShieldCheck size={19} /><span>Admin</span></a>}
       {!readOnlyDemo && <>
       <Link href="/account" className="rb-header-account" aria-label={c.cab}>
         <UserRound size={21} />
@@ -372,6 +372,7 @@ function Card({
   detail = false,
   promo = false,
   quick = false,
+  readOnlyDemo = false,
 }: {
   p: Offer;
   current: number;
@@ -379,16 +380,17 @@ function Card({
   detail?: boolean;
   promo?: boolean;
   quick?: boolean;
+  readOnlyDemo?: boolean;
 }) {
   const { c, money, groups, locale } = useWords();
   const min = current ? 1 : p.minimum || 1;
   const [quantity, set] = useState(1);
-  const max = limit(p) - current,
+  const max = readOnlyDemo ? 0 : limit(p) - current,
     n = Math.max(min, Math.min(quantity, max));
   const title = p.name || c[p.id],
     url = "/products/" + p.id;
   const state =
-    p.status === "expected" ? c.soon : limit(p) ? c.available : c.out;
+    p.status === "expected" ? c.soon : (readOnlyDemo ? p.status === "in_stock" : limit(p)) ? c.available : c.out;
   return (
     <TiltedCard row={detail || quick}
       className={
@@ -412,9 +414,9 @@ function Card({
           <small>
             {p.sku} · {groups[p.group]}
           </small>
-          <small className={limit(p) ? "ex-green" : "ex-gray"}>● {state}</small>
+          <small className={(readOnlyDemo ? p.status === "in_stock" : limit(p)) ? "ex-green" : "ex-gray"}>● {state}</small>
         </div>
-        {promo && <h2>{c.deal}</h2>}
+        {promo && <h2>{p.previous && limit(p) ? c.deal : c.featuredProduct}</h2>}
         {detail ? (
           <>
             <h1>{title}</h1>
@@ -483,7 +485,7 @@ function Card({
             <Step min={min} title={title} value={n} max={max} on={set} />
           )}
           <button className="ex-btn" disabled={max <= 0} onClick={() => add(n)}>
-            {max > 0 ? (
+            {readOnlyDemo ? c.test : max > 0 ? (
               <>
                 <ShoppingCart size={17} />
                 {c.add}
@@ -532,7 +534,8 @@ export function ExpressShop({
       description: tr?.description ?? (p.description || c[p.id + "Desc"]),
     };
   });
-  const featured = offers.find((p) => p.previous && limit(p));
+  const featured = offers.find((p) => p.previous && limit(p)) ??
+    (readOnlyDemo ? offers.find((p) => p.id === "prawns" && p.status !== "withdrawn") : undefined);
 
   const [group, filter] = useState(Number(params.get("category")) || 0),
     [sort, order] = useState("stock"),
@@ -566,6 +569,7 @@ export function ExpressShop({
     showError("");
   }
   function change(p: Offer, n: number) {
+    if (readOnlyDemo) return;
     update([
       ...cart.filter((l) => l.id !== p.id),
       ...(n >= (p.minimum || 1) && n <= limit(p)
@@ -583,6 +587,7 @@ export function ExpressShop({
         detail={detail}
         promo={promo}
         quick={quick && !promo}
+        readOnlyDemo={readOnlyDemo}
         add={(n) => {
           change(p, count + n);
           drawer.current?.showModal();
@@ -625,7 +630,7 @@ export function ExpressShop({
     ),
   ).sort(
     (a, b) =>
-      Number(!!limit(b)) - Number(!!limit(a)) ||
+      Number(readOnlyDemo ? b.status === "in_stock" : !!limit(b)) - Number(readOnlyDemo ? a.status === "in_stock" : !!limit(a)) ||
       (sort === "price" ? a.cents / a.kg - b.cents / b.kg : 0),
   );
   const basket = (edit: boolean) => (
@@ -711,7 +716,7 @@ export function ExpressShop({
   );
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pending || mismatch || !cart.length) return;
+    if (readOnlyDemo || pending || mismatch || !cart.length) return;
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     lock(true);
     showError("");
