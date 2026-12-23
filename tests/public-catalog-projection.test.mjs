@@ -103,3 +103,14 @@ test("production requires its own least-privilege reader, not the Preview creden
   assert.throws(() => catalogProjectionPoolConfig(url("horeca_catalog_reader"), ref, undefined, true), /CONFIG/);
   assert.throws(() => catalogProjectionPoolConfig(url("horeca_catalog_prod_reader"), ref), /CONFIG/);
 });
+
+
+test("Netlify exclusively accepts the dedicated read-only role and project", () => {
+  const ref = "rvefhqqlchnqjrnxzpnh";
+  const url = (role, project = ref) => `postgresql://${role}.${project}:fixture@aws-0-example.pooler.supabase.com:6543/postgres`;
+  assert.equal(catalogProjectionPoolConfig(url("horeca_catalog_netlify_reader"), ref, undefined, true, true).ssl.rejectUnauthorized, true);
+  for (const role of ["postgres", "horeca_catalog_reader", "horeca_catalog_prod_reader"])
+    assert.throws(() => catalogProjectionPoolConfig(url(role), ref, undefined, true, true), /CONFIG/);
+  assert.throws(() => catalogProjectionPoolConfig(url("horeca_catalog_netlify_reader"), ref, undefined, true), /CONFIG/);
+  assert.throws(() => catalogProjectionPoolConfig(url("horeca_catalog_netlify_reader", "abcdefghijklmnopqrst"), "abcdefghijklmnopqrst", undefined, true, true), /CONFIG/);
+});

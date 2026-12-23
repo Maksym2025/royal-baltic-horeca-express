@@ -71,11 +71,12 @@ export function publicCatalogSource(value?: string, environment?: string): Catal
 }
 
 export function catalogProjectionPoolConfig(
-  connectionString?: string, projectRef?: string, ca?: string, production = false,
+  connectionString?: string, projectRef?: string, ca?: string, production = false, netlify = false,
 ) {
   if (!connectionString || !projectRef || !/^[a-z0-9]{20}$/.test(projectRef)) throw new Error("CATALOG_PROJECTION_CONFIG");
   const url = new URL(connectionString);
-  const role = production ? "horeca_catalog_prod_reader" : "horeca_catalog_reader";
+  if (netlify && (!production || projectRef !== productionProject)) throw new Error("CATALOG_PROJECTION_CONFIG");
+  const role = netlify ? "horeca_catalog_netlify_reader" : production ? "horeca_catalog_prod_reader" : "horeca_catalog_reader";
   const direct = url.hostname === `db.${projectRef}.supabase.co` && url.port === "5432" && url.username === role;
   const pooled = /^[A-Za-z0-9-]+\.pooler\.supabase\.com$/.test(url.hostname)
     && url.port === "6543" && url.username === `${role}.${projectRef}`;
@@ -136,14 +137,15 @@ export function catalogProjectionRows(
 let pool: Pool | undefined;
 
 export async function readPublicCatalogProjection(options: { allowUnpublished?: boolean } = {}) {
-  const production = process.env.VERCEL_ENV === "production" || netlifyShowcase();
+  const netlify = netlifyShowcase();
+  const production = process.env.VERCEL_ENV === "production" || netlify;
   const projectRef = process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF;
   if (production && projectRef !== productionProject) throw new Error("CATALOG_PROJECTION_CONFIG");
   if (!pool) {
     pool = new Pool(catalogProjectionPoolConfig(
       process.env.HORECA_CATALOG_DATABASE_URL, projectRef,
       process.env.HORECA_CATALOG_DATABASE_CA ?? (projectRef === productionProject ? horecaSupabaseCA : undefined),
-      production,
+      production, netlify,
     ));
     pool.on("error", () => console.error("Public catalog projection connection failed."));
   }
