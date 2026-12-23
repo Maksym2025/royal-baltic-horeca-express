@@ -86,7 +86,7 @@ export function catalogProjectionPoolConfig(
   }
   return {
     connectionString, ssl: { rejectUnauthorized: true as const, ...(ca ? { ca } : {}) },
-    max: 2, connectionTimeoutMillis: 1800, query_timeout: 2200, idleTimeoutMillis: 3000,
+    max: 2, connectionTimeoutMillis: netlify ? 5000 : 1800, query_timeout: netlify ? 5000 : 2200, idleTimeoutMillis: 3000,
   };
 }
 
@@ -140,13 +140,21 @@ export async function readPublicCatalogProjection(options: { allowUnpublished?: 
   const netlify = netlifyShowcase();
   const production = process.env.VERCEL_ENV === "production" || netlify;
   const projectRef = process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF;
-  if (production && projectRef !== productionProject) throw new Error("CATALOG_PROJECTION_CONFIG");
+  if (production && projectRef !== productionProject) {
+    if (netlify) console.warn("Catalog projection configuration failed: project");
+    throw new Error("CATALOG_PROJECTION_CONFIG");
+  }
   if (!pool) {
-    pool = new Pool(catalogProjectionPoolConfig(
-      process.env.HORECA_CATALOG_DATABASE_URL, projectRef,
-      process.env.HORECA_CATALOG_DATABASE_CA ?? (projectRef === productionProject ? horecaSupabaseCA : undefined),
-      production, netlify,
-    ));
+    try {
+      pool = new Pool(catalogProjectionPoolConfig(
+        process.env.HORECA_CATALOG_DATABASE_URL, projectRef,
+        process.env.HORECA_CATALOG_DATABASE_CA ?? (projectRef === productionProject ? horecaSupabaseCA : undefined),
+        production, netlify,
+      ));
+    } catch (error) {
+      if (netlify) console.warn("Catalog projection configuration failed: reader URI");
+      throw error;
+    }
     pool.on("error", () => console.error("Public catalog projection connection failed."));
   }
   const { rows } = await pool.query<{ cards: unknown; validUntil: unknown }>(catalogProjectionSelect).catch((error: unknown) => {
@@ -159,11 +167,12 @@ export async function readPublicCatalogProjection(options: { allowUnpublished?: 
       code === "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" || code === "DEPTH_ZERO_SELF_SIGNED_CERT" ||
       code === "ERR_TLS_CERT_ALTNAME_INVALID" || code === "CERT_HAS_EXPIRED" ? "tls_certificate" :
       code === "ENOTFOUND" || code === "EAI_AGAIN" || code === "ETIMEDOUT" ||
-      code === "ECONNREFUSED" || code === "ECONNRESET" ? "network" : "other";
-    if (process.env.VERCEL_ENV === "preview") console.warn("Catalog projection query failed:", failure);
+      code === "ECONNREFUSED" || code === "ECONNRESET" ? "network" :
+      error instanceof Error && /timeout|timed out/i.test(error.message) ? "timeout" : "other";
+    if (netlify || process.env.VERCEL_ENV === "preview") console.warn("Catalog projection query failed:", failure);
     throw error;
   });
-  if (process.env.VERCEL_ENV === "preview") console.info("Catalog projection SQL read succeeded.");
+  if (netlify || process.env.VERCEL_ENV === "preview") console.info("Catalog projection SQL read succeeded.");
   if (options.allowUnpublished && rows.length === 0) return [];
   return catalogProjectionRows(rows, Date.now(), process.env.HORECA_CATALOG_IMAGE_HOST, production);
 }
