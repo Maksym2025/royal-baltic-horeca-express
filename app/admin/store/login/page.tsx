@@ -24,7 +24,7 @@ export default async function StoreAdminSignIn({ searchParams }: { searchParams:
         <p className={styles.description}>Отдельный вход владельца. Покупатели не получают доступ к панели.</p>
       </div>
       {rehearsal()&&<Link className={styles.button} href="/admin/store/preview">Открыть панель тестового магазина</Link>}
-      {!config ? <p className={styles.error}>{netlifyShowcase() ? "Тестовая панель подготовлена. Вход владельца будет доступен после завершения настройки двухфакторной защиты." : "Вход ещё не настроен в этой среде."}</p> : <>
+      {!config ? <p className={styles.error}>{netlifyShowcase() ? "Тестовая панель подготовлена. Вход владельца будет доступен после завершения настройки доступа." : "Вход ещё не настроен в этой среде."}</p> : <>
         {query.error === "1" && <p className={styles.error} role="alert">Вход не подтверждён. Проверьте данные и повторите попытку.</p>}
         {mfa ? <form action={verify} className={styles.form}>
           <label htmlFor="root-code">Код из приложения-аутентификатора</label>

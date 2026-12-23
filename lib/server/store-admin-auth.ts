@@ -1,9 +1,10 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { storeAdminEnabled, storeAdminHome, storeAdminProject } from "@/lib/store-admin-policy";
+import { netlifyPasswordOnly, storeAdminEnabled, storeAdminHome, storeAdminProject } from "@/lib/store-admin-policy";
 
 const origin = `https://${storeAdminProject}.supabase.co/auth/v1`;
 const full = "__Secure-rb-horeca-admin";
+const testFull = "__Secure-rb-horeca-netlify-test-admin";
 const pending = "__Secure-rb-horeca-admin-mfa";
 const uuid = z.string().uuid();
 const tokenValue = z.string().max(3800).regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
@@ -26,6 +27,7 @@ function readClaim(token: string) {
     return z.object({
       sub: uuid, iss: z.literal(origin), aud: z.literal("authenticated"),
       aal: z.enum(["aal1", "aal2"]), exp: z.number().int(),
+      amr: z.array(z.object({method:z.string(),timestamp:z.number().int()})).optional(),
     }).parse(JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")));
   } catch { return null; }
 }
@@ -46,18 +48,24 @@ async function authRequest(config: Settings, path: string, options: { access?: s
   return post ? null : await r.json() as unknown;
 }
 
-async function verified(config: Settings, value: unknown, aal: "aal1" | "aal2") {
+async function verified(config: Settings, value: unknown, aal: "aal1" | "aal2", passwordOnly = false) {
   const parsed = tokenValue.safeParse(value);
   if (!parsed.success) return null;
   const token = parsed.data;
   const claim = readClaim(token);
   const remaining = claim ? claim.exp - Math.floor(Date.now() / 1000) : 0;
-  if (!claim || claim.aal !== aal || claim.sub !== config.id || remaining < 1) return null;
+  if (!claim || (!passwordOnly && claim.aal !== aal) || claim.sub !== config.id || remaining < 1) return null;
   try {
     // The local fields are never trusted alone: the exact token must first be accepted by this project's Auth.
     const user = userValue.parse(await authRequest(config, "/user", { access: token }));
     if (user.id !== config.id || user.email.toLowerCase() !== config.email.toLowerCase()) return null;
     const factor = user.factors?.find(f => f.factor_type === "totp" && f.status === "verified");
+    if (passwordOnly) {
+      const now = Math.floor(Date.now()/1000);
+      const password = claim.amr?.find(f => f.method === "password" && f.timestamp <= now && f.timestamp > now - 900);
+      if (!password) return null;
+      return {token, factor, remaining: Math.min(remaining, password.timestamp + 900 - now)};
+    }
     if (!factor) return null;
     return { token, factor, remaining };
   } catch { return null; }
@@ -70,24 +78,25 @@ export async function beginStoreAdmin(password: unknown) {
     const data = z.object({ access_token: tokenValue }).parse(
       await authRequest(config, "/token?grant_type=password", { body: { email: config.email, password } }),
     );
-    const session = await verified(config, data.access_token, "aal1");
+    const test = netlifyPasswordOnly();
+    const session = await verified(config, data.access_token, "aal1", test);
     if (!session) return false;
-    (await cookies()).set(pending, session.token, { ...cookieOptions, maxAge: Math.min(300, session.remaining) });
+    (await cookies()).set(test ? testFull : pending, session.token, { ...cookieOptions, maxAge: Math.min(test ? 900 : 300, session.remaining) });
     return true;
   } catch { return false; }
 }
 
 export async function hasStoreAdminPending() {
   const config = storeAdminSettings();
-  return Boolean(config && await verified(config, (await cookies()).get(pending)?.value, "aal1"));
+  return Boolean(!netlifyPasswordOnly() && config && await verified(config, (await cookies()).get(pending)?.value, "aal1"));
 }
 
 export async function finishStoreAdmin(code: unknown) {
   const config = storeAdminSettings();
-  if (!config || typeof code !== "string" || !/^\d{6}$/.test(code)) return false;
+  if (netlifyPasswordOnly() || !config || typeof code !== "string" || !/^\d{6}$/.test(code)) return false;
   const jar = await cookies();
   const first = await verified(config, jar.get(pending)?.value, "aal1");
-  if (!first) return false;
+  if (!first?.factor) return false;
   try {
     const path = `/factors/${first.factor.id}`;
     const challenge = z.object({ id: uuid }).parse(
@@ -106,7 +115,8 @@ export async function finishStoreAdmin(code: unknown) {
 
 export async function storeAdminSession() {
   const config = storeAdminSettings();
-  const session = config && await verified(config, (await cookies()).get(full)?.value, "aal2");
+  const test = netlifyPasswordOnly();
+  const session = config && await verified(config, (await cookies()).get(test ? testFull : full)?.value, "aal2", test);
   return config && session ? { key: config.key, token: session.token } : null;
 }
 export async function hasStoreAdmin() {
@@ -116,7 +126,8 @@ export async function hasStoreAdmin() {
 export async function clearStoreAdmin() {
   const jar = await cookies();
   const config = storeAdminSettings();
-  const token = tokenValue.safeParse(jar.get(full)?.value);
+  const token = tokenValue.safeParse(jar.get(netlifyPasswordOnly() ? testFull : full)?.value);
+  jar.set(testFull, "", { ...cookieOptions, maxAge: 0 });
   jar.set(full, "", { ...cookieOptions, maxAge: 0 });
   jar.set(pending, "", { ...cookieOptions, maxAge: 0 });
   if (config && token.success) {

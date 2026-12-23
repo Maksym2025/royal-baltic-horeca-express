@@ -2,7 +2,7 @@
 
 import { notFound, redirect } from "next/navigation";
 import { beginStoreAdmin, clearStoreAdmin, finishStoreAdmin } from "@/lib/server/store-admin-auth";
-import { storeAdminEnabled, storeAdminHome, storeAdminLogin } from "@/lib/store-admin-policy";
+import { netlifyPasswordOnly, storeAdminEnabled, storeAdminHome, storeAdminLogin } from "@/lib/store-admin-policy";
 
 function guard() {
   if (!storeAdminEnabled()) notFound();
@@ -10,7 +10,7 @@ function guard() {
 export async function login(form: FormData) {
   guard();
   const ok = await beginStoreAdmin(form.get("password"));
-  redirect(ok ? storeAdminLogin + "?step=mfa" : storeAdminLogin + "?error=1");
+  redirect(ok ? (netlifyPasswordOnly() ? storeAdminHome : storeAdminLogin + "?step=mfa") : storeAdminLogin + "?error=1");
 }
 export async function verify(form: FormData) {
   guard();

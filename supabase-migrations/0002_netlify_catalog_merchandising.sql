@@ -1,4 +1,5 @@
 -- HoReCa Express project rvefhqqlchnqjrnxzpnh ONLY. Run once as database owner.
+-- TEST catalog only: password-only mode explicitly enabled by deployment owner.
 -- Does not modify catalog_projection, warehouse, orders, commerce or other projects.
 BEGIN;
 -- Deployment operator supplies the two settings locally HERE within this transaction.
@@ -18,8 +19,6 @@ DECLARE root_uuid uuid := nullif(current_setting('horeca.netlify_root_id',true),
 BEGIN
   SELECT id INTO STRICT root FROM auth.users
     WHERE id = root_uuid AND lower(email) = root_mail AND email_confirmed_at IS NOT NULL;
-  IF NOT EXISTS (SELECT FROM auth.mfa_factors WHERE user_id = root AND factor_type = 'totp' AND status = 'verified')
-    THEN RAISE EXCEPTION 'Verified root TOTP is required'; END IF;
   INSERT INTO horeca_showcase.netlify_admin_config(root_id,root_email) VALUES (root,root_mail);
 END $$;
 CREATE TABLE horeca_showcase.netlify_merchandising (
@@ -38,14 +37,17 @@ CREATE FUNCTION public.horeca_netlify_read_merchandising() RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
  IF NOT EXISTS (SELECT FROM horeca_showcase.netlify_admin_config c JOIN auth.users u ON u.id=c.root_id
-     WHERE c.root_id=auth.uid() AND auth.jwt()->>'aal'='aal2' AND lower(u.email)=c.root_email
-       AND u.email_confirmed_at IS NOT NULL AND EXISTS (SELECT FROM auth.mfa_factors f WHERE f.user_id=u.id AND f.factor_type='totp' AND f.status='verified')) THEN RAISE insufficient_privilege; END IF;
+     WHERE c.root_id=auth.uid() AND auth.jwt()->>'aal' IN ('aal1','aal2') AND lower(u.email)=c.root_email
+       AND u.email_confirmed_at IS NOT NULL
+       AND EXISTS (SELECT FROM jsonb_array_elements(CASE WHEN jsonb_typeof(auth.jwt()->'amr')='array' THEN auth.jwt()->'amr' ELSE '[]'::jsonb END) m
+         WHERE m->>'method'='password' AND CASE WHEN m->>'timestamp' ~ '^[0-9]{1,12}$'
+           THEN (m->>'timestamp')::bigint BETWEEN extract(epoch FROM now())::bigint - 899 AND extract(epoch FROM now())::bigint ELSE false END)) THEN RAISE insufficient_privilege; END IF;
  RETURN (SELECT coalesce(jsonb_agg(jsonb_build_object('product_id',product_id,'price_kg_cents',price_kg_cents,'display_stock',display_stock,'version',version)), '[]'::jsonb) FROM horeca_showcase.netlify_merchandising);
 END $$;
 CREATE FUNCTION public.horeca_netlify_publish_merchandising(p_id text, p_price_kg_cents integer, p_display_stock integer, p_expected_version bigint) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
- -- Performs the same identity/AAL2 check before any write.
+ -- Performs the same identity and recent-password check before any write.
  PERFORM public.horeca_netlify_read_merchandising();
  IF p_expected_version IS NULL OR p_expected_version < 0 OR p_id IS NULL OR p_price_kg_cents IS NULL OR p_display_stock IS NULL THEN RAISE invalid_parameter_value; END IF;
  IF p_expected_version=0 THEN

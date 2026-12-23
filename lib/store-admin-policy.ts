@@ -13,8 +13,14 @@ export function storeAdminCatalogSource(env: NodeJS.ProcessEnv = process.env) {
   return storeAdminBranch(env) ? "projection" : env.HORECA_PUBLIC_CATALOG_SOURCE;
 }
 
+export function netlifyPasswordOnly(env: NodeJS.ProcessEnv = process.env) {
+  return (env === process.env ? netlifyShowcase() : netlifyShowcase(env))
+    && env.VERCEL_ENV !== "production"
+    && env.HORECA_NETLIFY_ADMIN_PASSWORD_ONLY === "1";
+}
+
 export function storeAdminEnabled(env: NodeJS.ProcessEnv = process.env) {
-  if ((env === process.env ? netlifyShowcase() : netlifyShowcase(env))) return env.HORECA_NETLIFY_ADMIN_ENABLED === "1"
+  if ((env === process.env ? netlifyShowcase() : netlifyShowcase(env))) return netlifyPasswordOnly(env) && env.HORECA_NETLIFY_ADMIN_ENABLED === "1"
     && env.HORECA_CATALOG_SUPABASE_PROJECT_REF === storeAdminProject
     && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.HORECA_STORE_ROOT_EMAIL ?? "")
     && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(env.HORECA_STORE_ROOT_ID ?? "")

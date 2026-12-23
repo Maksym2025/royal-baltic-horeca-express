@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled, storeAdminProject } from "../lib/store-admin-policy.ts";
+import { netlifyPasswordOnly, storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled, storeAdminProject } from "../lib/store-admin-policy.ts";
 import { isolatedStorefrontRoute } from "../lib/isolated-storefront.ts";
 
 test("requires explicit Preview flag and projection; does not bleed into Production", () => {
@@ -48,6 +48,8 @@ test("Netlify migration forces projection but owner editing requires explicit in
   assert.equal(storeAdminCatalogSource(env), "projection");
   assert.equal(storeAdminEnabled(env), false);
   const configured = { ...env, HORECA_NETLIFY_ADMIN_ENABLED:"1", HORECA_CATALOG_SUPABASE_PROJECT_REF:storeAdminProject, HORECA_STORE_ADMIN_PUBLISHABLE_KEY:"sb_publishable_synthetic0000000000", HORECA_STORE_ROOT_ID:"11111111-1111-4111-8111-111111111111", HORECA_STORE_ROOT_EMAIL:"owner@example.test" };
+  assert.equal(storeAdminEnabled(configured), false);
+  configured.HORECA_NETLIFY_ADMIN_PASSWORD_ONLY="1";
   assert.equal(storeAdminEnabled(configured), true);
   assert.equal(storeAdminEnabled({...configured,HORECA_STORE_ROOT_EMAIL:"not-an-email"}), false);
   assert.equal(storeAdminEnabled({...configured,HORECA_CATALOG_SUPABASE_PROJECT_REF:"other-project"}), false);
@@ -61,4 +63,11 @@ test("Netlify test shop permits the browser-only basket but no checkout, auth, o
   }
   assert.equal(isolatedStorefrontRoute("/api/catalog", "GET", true), "allow");
   assert.equal(isolatedStorefrontRoute("/cart", "POST", true), "closed");
+});
+
+test("password only explicitly scoped to Netlify test, never Vercel production",()=> {
+  assert.equal(netlifyPasswordOnly({HORECA_NETLIFY_SHOWCASE:"1"}),false);
+  assert.equal(netlifyPasswordOnly({HORECA_NETLIFY_SHOWCASE:"1",HORECA_NETLIFY_ADMIN_PASSWORD_ONLY:"1"}),true);
+  assert.equal(netlifyPasswordOnly({HORECA_NETLIFY_SHOWCASE:"1",HORECA_NETLIFY_ADMIN_PASSWORD_ONLY:"1",VERCEL_ENV:"production"}),false);
+  assert.equal(netlifyPasswordOnly({HORECA_NETLIFY_ADMIN_PASSWORD_ONLY:"1"}),false);
 });
