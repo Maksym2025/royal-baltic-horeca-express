@@ -166,7 +166,7 @@ function catalogPool() {
 }
 export async function readNetlifyMerchandising() {
   if (!netlifyShowcase()) throw Error("NETLIFY_ONLY");
-  return (await catalogPool().query("SELECT product_id, price_kg_cents, available FROM horeca_showcase.netlify_merchandising")).rows as unknown;
+  return (await catalogPool().query("SELECT product_id, price_kg_cents, available, editor FROM horeca_showcase.netlify_merchandising")).rows as unknown;
 }
 export async function readPublicCatalogProjection(options: { allowUnpublished?: boolean } = {}) {
   const netlify = netlifyShowcase();
@@ -189,4 +189,11 @@ export async function readPublicCatalogProjection(options: { allowUnpublished?: 
   if (netlify || process.env.VERCEL_ENV === "preview") console.info("Catalog projection SQL read succeeded.");
   if (options.allowUnpublished && rows.length === 0) return [];
   return catalogProjectionRows(rows, Date.now(), process.env.HORECA_CATALOG_IMAGE_HOST, production);
+}
+
+export async function readTestMedia(id:string) {
+ if(!netlifyShowcase() || !/^media-[0-9a-f]{32}$/.test(id))return null;
+ const result=await catalogPool().query("SELECT body FROM horeca_showcase.netlify_media WHERE id=$1",[id]);
+ const body=result.rows[0]?.body;
+ return Buffer.isBuffer(body)&&body.length<=100000?body:null;
 }

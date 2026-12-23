@@ -205,11 +205,15 @@ export function Editor({
   owner = false,
   shared = false,
   etag = "",
+  netlifyEditor = false,
+  versions = {},
 }: {
   rows: Offer[];
   owner?: boolean;
   shared?: boolean;
   etag?: string;
+  netlifyEditor?: boolean;
+  versions?: Record<string,number>;
 }) {
   const [page, setPage] = useState(0),
     [editing, edit] = useState<string | null>(null),
@@ -237,8 +241,8 @@ export function Editor({
     return () => window.removeEventListener("beforeunload", guard);
   }, [dirty]);
   const visible = rows.filter((p) => p.status !== "withdrawn"),
-    available = visible.filter((p) => limit(p)),
-    waiting = visible.filter((p) => !limit(p));
+    available = visible.filter((p) => netlifyEditor ? p.stock>0 : limit(p)),
+    waiting = visible.filter((p) => netlifyEditor ? p.stock===0 : !limit(p));
   function go(target: number, selected = "Все статусы", category = 0) {
     if (dirty && !confirm("Закрыть карточку без сохранения?")) return;
     mark(false);
@@ -268,7 +272,7 @@ export function Editor({
             ? p.weekly
             : status === "Выбор шефа"
               ? p.chef
-              : state(p) === status)) &&
+              : (netlifyEditor ? p.stock>0 ? "В наличии" : "Нет в наличии" : state(p)) === status)) &&
       [p.sku, title(p), p.species, p.origin]
         .join(" ")
         .toLowerCase()
@@ -401,8 +405,8 @@ export function Editor({
                       <td data-label="мин. ">{p.minimum || 1} ящ.</td>
                     )}
                     <td>
-                      <span className={styles.pill} data-ok={!!limit(p)}>
-                        {state(p)}
+                      <span className={styles.pill} data-ok={netlifyEditor ? p.stock>0 : !!limit(p)}>
+                        {netlifyEditor ? p.stock>0 ? "В наличии" : "Нет в наличии" : state(p)}
                       </span>
                     </td>
                   </>
@@ -439,7 +443,7 @@ export function Editor({
           <span>/</span>
           {nav[page][0]}
           <span className={styles.preview}>
-            {shared ? "Общий Preview" : "Личный Preview"}
+            {netlifyEditor ? "Тестовая витрина" : shared ? "Общий Preview" : "Личный Preview"}
           </span>
           <a
             href="/#catalog"
@@ -478,6 +482,7 @@ export function Editor({
                   p={current}
                   shared={shared}
                   etag={etag}
+                  netlifyVersion={netlifyEditor ? versions[editing] ?? 0 : undefined}
                   dirty={() => mark(true)}
                   onSaved={() => {
                     mark(false);
@@ -498,7 +503,7 @@ export function Editor({
                 <div>
                   <h1>{page === 0 ? "Обзор магазина" : nav[page][0]}</h1>
                   <p>
-                    {page === 6
+                    {netlifyEditor ? "Тестовая витрина · без продаж и складских операций" : page === 6
                       ? "Только тестовые операции"
                       : page === 5
                         ? "Проверка названий на пяти языках"
@@ -526,7 +531,7 @@ export function Editor({
                         CheckCircle2,
                         "В наличии",
                         available.length,
-                        "Можно заказать",
+                        netlifyEditor ? "Витринный остаток" : "Можно заказать",
                       ],
                       [AlertCircle, "Недоступны", waiting.length, "На витрине"],
                       [
@@ -623,7 +628,7 @@ export function Editor({
                   </div>
                 </>
               ) : page === 6 ? (
-                <Orders rows={rows} />
+                netlifyEditor ? <section className={styles.panel}><h2>Заказы отключены</h2><p>Тестовая витрина не принимает заказы. Рабочие заказы остаются в CRM.</p></section> : <Orders rows={rows} />
               ) : (
                 <section className={styles.panel}>
                   <div className={styles.tools}>

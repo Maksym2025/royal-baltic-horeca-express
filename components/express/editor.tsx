@@ -10,6 +10,7 @@ import {
 import { ChevronLeft, ChevronRight, Check, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { publishOwnerEditor, prepareOwnerPhoto } from "@/app/admin/store/actions";
 import { applyOffers } from "@/app/admin/store/preview/actions";
 
 import type { Offer } from "@/lib/express-offers";
@@ -26,6 +27,7 @@ export function Product({
   shared,
   etag,
   dirty,
+  netlifyVersion,
 }: {
   onSaved: () => void;
   rows: Offer[];
@@ -33,7 +35,9 @@ export function Product({
   shared: boolean;
   etag: string;
   dirty: () => void;
+  netlifyVersion?: number;
 }) {
+  const test = netlifyVersion !== undefined;
   const c = labels("ru");
   const [r, set] = useState<Offer>(
     p || {
@@ -97,6 +101,18 @@ export function Product({
     try {
       const add = await Promise.all(
         files.map(async (f) => {
+          if(test) {
+            const bitmap=await createImageBitmap(f);
+            const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
+            const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+            const ctx=canvas.getContext("2d");if(!ctx){bitmap.close();throw Error("CANVAS");}
+            ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+            const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",.78));
+            if(!blob || blob.size>700000)throw Error("PHOTO_SIZE");
+            const form=new FormData();form.set("photo",blob,"photo.jpg");
+            const data=await prepareOwnerPhoto(form);if(!data)throw Error("PHOTO_REJECTED");
+            return shot(data);
+          }
           const key = "local-" + crypto.randomUUID();
           (await createImageBitmap(f)).close();
           await storage(key, f);
@@ -151,6 +167,22 @@ export function Product({
       return say("Введите название на русском.");
     }
     if (!pics.length) return say("Добавьте фото.");
+    if(test) {
+      if(!p && langs.some(l=>!tr(l).name.trim())) return say("Для нового товара заполните названия на всех пяти языках.");
+      if(rows.some(a=>a.id!==r.id && a.sku?.toUpperCase()===r.sku?.toUpperCase())) return say("Артикул уже занят.");
+      const previous=old?carton(Math.round(+old*100),r.kg):undefined;
+      if(previous!==undefined && (!cents || previous<=cents))return say("Старая цена должна быть выше текущей.");
+      if(previous && rows.some(a=>a.previous&&a.id!==r.id) && !confirm("Заменить текущий товар недели в акционном баннере?"))return;
+      lock(true);
+      try {
+        const saved = await publishOwnerEditor({id:r.id||"item-"+crypto.randomUUID(),price:price.replace(",", "."),stock:String(r.stock),version:String(netlifyVersion)},
+        {gallery:pics,translations:{...r.translations,ru},sku:r.sku,group:r.group,kg:r.kg,minimum:r.minimum,cold:r.cold,temp:r.temp,status:r.status,
+         weekly:r.weekly,chef:r.chef,categoryOnly:r.categoryOnly,position:r.position,until:r.until,previous,
+         species:r.species,origin:r.origin,size:r.size,allergens:r.allergens,method:r.method,process:r.process,expiry:r.expiry});
+        if(saved) onSaved(); else say("Не удалось сохранить. Обновите карточку и проверьте значения.");
+      } catch { say("Сохранение не подтверждено."); } finally { lock(false); }
+      return;
+    }
     if (
       rows.some(
         (a) => a.id !== r.id && a.sku?.toUpperCase() === r.sku?.toUpperCase(),
@@ -287,7 +319,7 @@ export function Product({
                 Артикул
                 <input
                   required
-                  pattern="[A-Za-z0-9_\-]{1,36}"
+                            pattern="[A-Za-z0-9_\-]{1,36}"
                   value={r.sku || ""}
                   onChange={(e) => patch({ sku: e.target.value })}
                 />
@@ -295,7 +327,7 @@ export function Product({
               <label>
                 Категория
                 <select
-                  value={r.group}
+                            value={r.group}
                   onChange={(e) => patch({ group: +e.target.value })}
                 >
                   {groups.map((v, j) => (
@@ -364,7 +396,7 @@ export function Product({
               </label>
               {num("kg", "Вес ящика, кг", 500)}
               {num("minimum", "Мин. партия, ящ.", 1000)}
-              {num("stock", "Остаток, ящ.", 10000)}
+              {num("stock", test ? "Витринный остаток, ящ." : "Остаток, ящ.", 10000)}
               <label>
                 До акции, €/кг
                 <input
@@ -400,8 +432,7 @@ export function Product({
               </label>
             </div>
             <p>
-              Старая цена включает акционный баннер. Цена 0 означает «По
-              запросу».
+              {test ? "Остаток только для витрины, без продаж. " : "Старая цена включает акционный баннер. "}Цена 0 означает «По запросу».
             </p>
             <div className="ed-mobile ed-total">
               {unit
@@ -426,7 +457,7 @@ export function Product({
               </label>
             </div>
             <p>
-              1 — первое место. Занятые позиции сдвинутся. Товары без остатка
+              1 — первое место. {test ? "Одинаковые позиции сортируются по исходному порядку. " : "Занятые позиции сдвинутся. "}Товары без остатка
               идут в конце.
             </p>
             {(
@@ -464,7 +495,7 @@ export function Product({
             </div>
             {pics.length < 5 && (
               <div className="ed-pair">
-                {!shared && (
+                {(!shared || test) && (
                   <label className="ed-upload">
                     <Upload size={16} /> Загрузить фото
                     <input
@@ -497,7 +528,7 @@ export function Product({
                 </select>
               </div>
             )}
-            <p>Первое фото — обложка. Формат 4:3, лучше 1600 × 1200 px.</p>
+            <p>{test && "Новые фото сохраняются после публикации карточки. До 5 изображений. "}Первое фото — обложка. Формат 4:3, лучше 1600 × 1200 px.</p>
             {s && (
               <>
                 <div className="ed-frame">
@@ -566,12 +597,13 @@ export function Product({
             )}
           </section>
           <section id="specs">
+            
             <h2>Характеристики и хранение</h2>
             <div className="ed-pair">
               <label>
                 Состояние
                 <select
-                  value={r.cold}
+                            value={r.cold}
                   onChange={(e) => patch({ cold: +e.target.value })}
                 >
                   <option value={0}>Охлаждённый</option>
@@ -581,7 +613,7 @@ export function Product({
               <label>
                 Обработка
                 <select
-                  value={r.process || "plain"}
+                            value={r.process || "plain"}
                   onChange={(e) =>
                     patch({ process: e.target.value as Offer["process"] })
                   }
@@ -603,7 +635,7 @@ export function Product({
               <label>
                 Способ добычи
                 <select
-                  value={r.method || ""}
+                            value={r.method || ""}
                   onChange={(e) =>
                     patch({ method: e.target.value || undefined })
                   }
@@ -639,7 +671,7 @@ export function Product({
               <b>{unit ? euro(minimum * cents) : "—"}</b>
             </div>
             <p>
-              {r.status === "withdrawn"
+              {test ? (r.status==="withdrawn"?"Скрыт":r.status==="expected"?"Ожидается":r.stock > 0 && r.status==="in_stock" ? "В наличии на тестовой витрине · " + r.stock + " ящ." : "Нет в наличии") : r.status === "withdrawn"
                 ? "Скрыт"
                 : limit({ ...r, cents })
                   ? "Доступно к заказу · " + r.stock + " ящ."
@@ -651,7 +683,7 @@ export function Product({
             <button disabled={busy}>
               {busy
                 ? "Подождите…"
-                : shared
+                : test ? "Сохранить на витрину" : shared
                   ? "Сохранить в Preview"
                   : "Сохранить черновик"}
             </button>

@@ -16,7 +16,7 @@ const standaloneFiles = new Set([
 
 export function isolatedStorefrontRoute(pathname: string, method: string, netlifyDemo = false) {
   if (method !== "GET" && method !== "HEAD") return "closed";
-  if (netlifyDemo && ["/cart", "/recipes/salmon-0.webp"].includes(pathname)) return "allow";
+  if (netlifyDemo && (["/cart", "/recipes/salmon-0.webp"].includes(pathname) || /^\/api\/store-media\/media-[0-9a-f]{32}$/.test(pathname))) return "allow";
   if (pathname === "/api/auth/get-session") return "anonymous";
   if (pathname === "/live") return "catalog-redirect";
   if (pathname === "/api/catalog" || standalonePages.has(pathname) ||

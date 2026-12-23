@@ -416,7 +416,7 @@ function Card({
           </small>
           <small className={(readOnlyDemo ? p.status === "in_stock" : limit(p)) ? "ex-green" : "ex-gray"}>● {state}</small>
         </div>
-        {promo && <h2>{p.previous && limit(p) ? c.deal : c.featuredProduct}</h2>}
+        {promo && <h2>{p.previous && (readOnlyDemo ? p.status==="in_stock" : limit(p)) ? c.deal : c.featuredProduct}</h2>}
         {detail ? (
           <>
             <h1>{title}</h1>
@@ -534,7 +534,7 @@ export function ExpressShop({
       description: tr?.description ?? (p.description || c[p.id + "Desc"]),
     };
   });
-  const featured = offers.find((p) => p.previous && limit(p)) ??
+  const featured = offers.find((p) => p.previous && (readOnlyDemo ? p.status==="in_stock" : limit(p))) ??
     (readOnlyDemo ? offers.find((p) => p.id === "prawns" && p.status !== "withdrawn") : undefined);
 
   const [group, filter] = useState(Number(params.get("category")) || 0),
@@ -628,6 +628,7 @@ export function ExpressShop({
     new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
       new Date(),
     ),
+    readOnlyDemo,
   ).sort(
     (a, b) =>
       Number(readOnlyDemo ? b.status === "in_stock" : !!limit(b)) - Number(readOnlyDemo ? a.status === "in_stock" : !!limit(a)) ||

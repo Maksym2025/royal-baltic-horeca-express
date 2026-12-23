@@ -53,7 +53,7 @@ export function Frame({ s, title }: { s: Shot; title: string }) {
     ? pic?.key === s.file
       ? pic.url
       : null
-    : "/images/" + s.file;
+    : /^media-[0-9a-f]{32}$/.test(s.file) ? "/api/store-media/"+s.file : /^data:image\/webp;base64,UklGR[A-Za-z0-9+/=]{15,136528}$/.test(s.file) ? s.file : "/images/" + s.file;
   return (
     <div className="pf-frame">
       {src ? (

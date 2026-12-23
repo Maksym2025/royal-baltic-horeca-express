@@ -55,9 +55,9 @@ export function shot(file: string): Shot {
 export function carton(unit: number, kg: number) {
   return Math.round((unit * Math.round(kg * 1000)) / 1000);
 }
-export function ranked(rows: Offer[], group: number, day: string) {
-  const available = rows.filter((p) => limit(p)),
-    waiting = rows.filter((p) => !limit(p));
+export function ranked(rows: Offer[], group: number, day: string, displayOnly = false) {
+  const available = rows.filter((p) => displayOnly ? p.status==="in_stock" : limit(p)),
+    waiting = rows.filter((p) => displayOnly ? p.status!=="in_stock" : !limit(p));
   const rank = (p: Offer) =>
     p.position &&
     (!p.until || p.until >= day) &&

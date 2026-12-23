@@ -9,10 +9,9 @@ import { hasStoreAdmin } from "@/lib/server/store-admin-auth";
 import { readPublicCatalogProjection } from "@/lib/server/public-catalog-projection";
 import { storeAdminEnabled, storeAdminLogin, storeAdminProject } from "@/lib/store-admin-policy";
 import { netlifyShowcase } from "@/lib/isolated-storefront";
-import { labels } from "@/components/express/copy";
-import { initial } from "@/lib/server/rehearsal-catalog";
+import { ownerEditorOffers } from "@/lib/netlify-merchandising";
 import { readOwnerMerchandising } from "@/lib/server/netlify-admin";
-import { logout, publishMerchandising } from "./actions";
+import { logout } from "./actions";
 import styles from "./store-admin.module.css";
 
 export const metadata: Metadata = { title: "Админка магазина", robots: { index: false, follow: false } };
@@ -24,7 +23,7 @@ const externalSystems = [
   ["Оплаты и счета", "Finance", "Подтверждённые суммы и счета остаются в Finance."],
 ];
 
-export default async function StoreAdminPage({ searchParams }: {searchParams: Promise<{publication?: string}>}) {
+export default async function StoreAdminPage() {
   if (!storeAdminEnabled()) notFound();
   if (!(await hasStoreAdmin())) redirect(storeAdminLogin);
   if (rehearsal()) {
@@ -34,25 +33,8 @@ export default async function StoreAdminPage({ searchParams }: {searchParams: Pr
   }
   if (netlifyShowcase()) {
     const rows = await readOwnerMerchandising().catch(() => null);
-    const query = await searchParams;
-    return <main className={styles.shell} lang="ru"><div className={styles.frame}>
-      <div className={styles.heading}><div><p className={styles.eyebrow}>HoReCa Express · Root Admin · Netlify</p><h1>Админка магазина</h1><p className={styles.description}>Публикация цен и наличия на тестовой витрине. Заказы, оплата и склад закрыты.</p></div><form action={logout}><button className={styles.button}>Выйти</button></form></div>
-      <Link href="/#catalog">К витрине</Link>
-      <section id="store-products"><h2 className={styles.sectionTitle}>Карточки витрины</h2>
-      {query.publication === "saved" && <p role="status">Изменения сохранены.</p>}
-      {query.publication === "error" && <p className={styles.error} role="alert">Изменение не сохранено или ответ не подтверждён. Проверьте текущие значения перед повтором.</p>}
-      {!rows ? <p className={styles.error}>Редактор пока недоступен. Не удалось прочитать данные Supabase.</p> : <div className={styles.dashboard}>
-      {initial.filter(p => p.status !== "withdrawn").map(p => {
-        const row = rows.find(r => r.product_id === p.id);
-        return <form key={p.id} action={publishMerchandising} className={styles.metric}>
-          <div className={styles.heading}><h3><Link href={`/products/${p.id}`}>{p.sku} · {labels("ru")[p.id]}</Link></h3><p>{p.kg} кг / коробка</p></div>
-          <input type="hidden" name="id" value={p.id}/><input type="hidden" name="version" value={row?.version ?? 0}/>
-          <div className={styles.form}><label htmlFor={p.id+"-price"}>Цена EUR / кг (0 — по запросу)</label><input id={p.id+"-price"} name="price" inputMode="decimal" defaultValue={((row?.price_kg_cents ?? 0)/100).toFixed(2)} required/>
-          <label htmlFor={p.id+"-stock"}>Витринный остаток, коробки (0 — нет в наличии; не склад)</label><input id={p.id+"-stock"} name="stock" type="number" min={0} max={10000} defaultValue={row?.display_stock ?? 0} required/><button className={styles.button}>Сохранить</button></div>
-        </form>;
-      })}</div>}
-      </section>
-    </div></main>;
+    if (!rows) return <main className={styles.shell}><p role="alert">Редактор недоступен. Не удалось прочитать данные Supabase.</p><form action={logout}><button className={styles.button}>Выйти</button></form></main>;
+    return <Editor {...ownerEditorOffers(rows)} owner netlifyEditor shared />;
   }
   const products = process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF === storeAdminProject
     ? await readPublicCatalogProjection({ allowUnpublished: true }).catch(() => null) : null;
