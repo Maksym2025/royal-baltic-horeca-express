@@ -1,3 +1,4 @@
+import { netlifyShowcase } from "./isolated-storefront";
 import { rehearsal } from "./rehearsal";
 export const storeAdminHome = "/admin/store";
 export const storeAdminLogin = "/admin/store/login";
@@ -8,10 +9,12 @@ export function storeAdminBranch(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export function storeAdminCatalogSource(env: NodeJS.ProcessEnv = process.env) {
+  if (netlifyShowcase()) return "projection";
   return storeAdminBranch(env) ? "projection" : env.HORECA_PUBLIC_CATALOG_SOURCE;
 }
 
 export function storeAdminEnabled(env: NodeJS.ProcessEnv = process.env) {
+  if (netlifyShowcase()) return false;
   if (rehearsal(env)) return true;
   if (env.VERCEL_ENV === "production") {
     return env.HORECA_STORE_ADMIN_ENABLED === "1"

@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import { z } from "zod";
+import { netlifyShowcase } from "../isolated-storefront";
 import type { LiveProduct } from "../live-api";
 
 const translation = z.strictObject({
@@ -135,7 +136,7 @@ export function catalogProjectionRows(
 let pool: Pool | undefined;
 
 export async function readPublicCatalogProjection(options: { allowUnpublished?: boolean } = {}) {
-  const production = process.env.VERCEL_ENV === "production";
+  const production = process.env.VERCEL_ENV === "production" || netlifyShowcase();
   const projectRef = process.env.HORECA_CATALOG_SUPABASE_PROJECT_REF;
   if (production && projectRef !== productionProject) throw new Error("CATALOG_PROJECTION_CONFIG");
   if (!pool) {

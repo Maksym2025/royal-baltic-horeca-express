@@ -42,3 +42,17 @@ test("narrow routing exception leaves old admin, catalog writes, and commerce cl
     assert.equal(isolatedStorefrontRoute(target, "POST"), "closed");
   }
 });
+
+// The production reader is separately provisioned; Netlify cannot inherit admin access.
+test("Netlify migration forces projection and denies admin even with rehearsal flags", () => {
+  const old = process.env.HORECA_NETLIFY_SHOWCASE;
+  process.env.HORECA_NETLIFY_SHOWCASE = "1";
+  try {
+    const env = { VERCEL_ENV: "preview", HORECA_STORE_ADMIN_PREVIEW: "1", HORECA_LOCAL_REHEARSAL: "1", HORECA_PUBLIC_CATALOG_SOURCE: "legacy" };
+    assert.equal(storeAdminCatalogSource(env), "projection");
+    assert.equal(storeAdminEnabled(env), false);
+  } finally {
+    if(old === undefined) delete process.env.HORECA_NETLIFY_SHOWCASE;
+    else process.env.HORECA_NETLIFY_SHOWCASE = old;
+  }
+});

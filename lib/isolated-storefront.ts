@@ -1,3 +1,8 @@
+/** Netlify migration is read-only, including on the generated production URL. */
+export function netlifyShowcase(env?: NodeJS.ProcessEnv) {
+  return (env ? env.HORECA_NETLIFY_SHOWCASE : process.env.HORECA_NETLIFY_SHOWCASE) === "1";
+}
+
 /** Production stays a read-only showcase until the commerce provider is separately accepted. */
 export function isolatedShowcase(source: string | undefined, environment?: string) {
   return environment === "production" || source === "projection";

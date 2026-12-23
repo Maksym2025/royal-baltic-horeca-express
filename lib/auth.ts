@@ -8,7 +8,8 @@ import * as schema from '@/db/schema';
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
-export const auth = betterAuth({
+function createAuth() {
+  return betterAuth({
   database: drizzleAdapter(database(), {
     provider: 'pg',
     schema,
@@ -31,6 +32,12 @@ export const auth = betterAuth({
           },
         }
       : {},
-});
+  });
+}
+
+let auth: ReturnType<typeof createAuth> | undefined;
+export function getAuth() {
+  return auth ??= createAuth();
+}
 
 

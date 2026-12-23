@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  env: {
+    HORECA_NETLIFY_SHOWCASE: process.env.NETLIFY === "true" || process.env.HORECA_NETLIFY_SHOWCASE === "1" ? "1" : "0",
+  },
   async headers() {
     return [{
       source: "/:path*",

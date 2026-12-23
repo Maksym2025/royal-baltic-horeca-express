@@ -1,7 +1,7 @@
 import { rehearsal } from "./lib/rehearsal";
 import { NextResponse, type NextRequest } from "next/server";
 import { storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled } from "./lib/store-admin-policy";
-import { isolatedShowcase, isolatedStorefrontRoute } from "./lib/isolated-storefront";
+import { isolatedShowcase, isolatedStorefrontRoute, netlifyShowcase } from "./lib/isolated-storefront";
 
 export function proxy(request: NextRequest) {
   if (rehearsal()) {
@@ -41,8 +41,13 @@ export function proxy(request: NextRequest) {
     return response;
   }
   const result = isolatedStorefrontRoute(request.nextUrl.pathname, request.method);
-  if (result === "allow") return NextResponse.next();
-  const headers = { "Cache-Control": "no-store" };
+  if (result === "allow") {
+    const response = NextResponse.next();
+    if (netlifyShowcase()) response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
+  }
+  const headers: Record<string, string> = { "Cache-Control": "no-store" };
+  if (netlifyShowcase()) headers["X-Robots-Tag"] = "noindex, nofollow";
   if (result === "anonymous") return NextResponse.json(null, { headers });
   if (result === "catalog-redirect") {
     const target = new URL("/", request.url);

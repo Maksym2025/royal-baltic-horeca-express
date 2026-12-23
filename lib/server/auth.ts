@@ -1,11 +1,11 @@
 import {unifiedEnabled,unifiedCompany} from "./unified";
 import { eq } from "drizzle-orm";
 import { restaurantMembers, restaurants, user } from "@/db/schema";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { ApiError, database } from "./db";
 
 export async function requireUser(request: Pick<Request, "headers">) {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user?.id) throw new ApiError(401, "Authentication required.");
   // Read role from PostgreSQL on every request: never a browser claim or stale session role.
   const [record] = await database()

@@ -1,7 +1,7 @@
 import {unifiedEnabled,unifiedCompany,unifiedRegister} from "@/lib/server/unified";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { restaurantMembers, restaurants } from "@/db/schema";
 import { ApiError, apiError, database } from "@/lib/server/db";
 import { assertSameOrigin, requireUser } from "@/lib/server/auth";
@@ -18,7 +18,7 @@ const companySchema = z
 
 export async function GET(req: Request) {
   try {
-    const session = await auth.api.getSession({ headers: req.headers });
+    const session = await getAuth().api.getSession({ headers: req.headers });
     if (!session?.user?.id) throw new ApiError(401, "Anmeldung erforderlich.");
     if(unifiedEnabled()){const account=await requireUser(req);return Response.json({company:await unifiedCompany(account.id),role:account.role},{headers:{"Cache-Control":"no-store"}});}
     const db = database();
@@ -44,7 +44,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
-    const session = await auth.api.getSession({ headers: req.headers });
+    const session = await getAuth().api.getSession({ headers: req.headers });
     if (!session?.user?.id) throw new ApiError(401, "Anmeldung erforderlich.");
     const raw = await req.text();
     if (raw.length > 10000) throw new ApiError(413, "Anfrage zu groß.");
