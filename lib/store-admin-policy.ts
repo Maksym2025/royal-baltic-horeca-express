@@ -41,3 +41,14 @@ export function storeAdminAllowed(path: string, method: string) {
   return (path === storeAdminHome || path === storeAdminLogin)
     && (method === "GET" || method === "HEAD" || method === "POST");
 }
+
+// Recovery is available solely on the explicitly enabled Netlify test showcase.
+export const storeAdminRecovery = "/admin/store/recover";
+export function storeAdminRecoveryAllowed(path: string, method: string, env: NodeJS.ProcessEnv = process.env) {
+  return netlifyPasswordOnly(env) && storeAdminEnabled(env) && path === storeAdminRecovery
+    && (method === "GET" || method === "HEAD" || method === "POST");
+}
+
+export function recentRecoveryClaim(claim: {sub:string;exp:number;amr?:{method:string;timestamp:number}[]} | null, rootId:string, now:number) {
+  return Boolean(claim && claim.sub === rootId && claim.exp > now && claim.amr?.some(f => ["otp","recovery"].includes(f.method) && f.timestamp <= now && f.timestamp > now - 900));
+}

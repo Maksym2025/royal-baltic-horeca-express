@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { netlifyPasswordOnly, storeAdminEnabled, storeAdminHome, storeAdminProject } from "@/lib/store-admin-policy";
+import { netlifyPasswordOnly, recentRecoveryClaim, storeAdminEnabled, storeAdminHome, storeAdminProject } from "@/lib/store-admin-policy";
 
 const origin = `https://${storeAdminProject}.supabase.co/auth/v1`;
 const full = "__Secure-rb-horeca-admin";
@@ -133,4 +133,27 @@ export async function clearStoreAdmin() {
   if (config && token.success) {
     await authRequest(config, "/logout?scope=local", { access: token.data, post: true }).catch(() => undefined);
   }
+}
+
+/** An already authenticated, fresh Supabase recovery session can change only the pinned owner's password. */
+export async function recoverStoreAdmin(value: unknown, password: unknown, repeated: unknown) {
+  const config = storeAdminSettings();
+  const token = tokenValue.safeParse(value);
+  if (!netlifyPasswordOnly() || !config || !token.success || typeof password !== "string"
+    || password !== repeated || password.length < 14 || password.length > 128) return false;
+  const claim = readClaim(token.data);
+  const now = Math.floor(Date.now()/1000);
+  if (!recentRecoveryClaim(claim,config.id,now)) return false;
+  try {
+    const user = userValue.parse(await authRequest(config, "/user", {access: token.data}));
+    if (user.id !== config.id || user.email.toLowerCase() !== config.email.toLowerCase()) return false;
+    const updated = await fetch(origin + "/user", {method:"PUT", headers:{
+      apikey: config.key, Authorization:`Bearer ${token.data}`, "Content-Type":"application/json", Accept:"application/json",
+    }, body: JSON.stringify({password}), cache:"no-store", redirect:"error", signal:AbortSignal.timeout(6000)});
+    if (!updated.ok) return false;
+    const result = userValue.parse(await updated.json());
+    if (result.id !== config.id || result.email.toLowerCase() !== config.email.toLowerCase()) return false;
+    await authRequest(config, "/logout?scope=local", {access:token.data, post:true}).catch(()=>undefined);
+    return true;
+  } catch {return false;}
 }

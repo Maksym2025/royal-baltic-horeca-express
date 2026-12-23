@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { netlifyPasswordOnly, storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled, storeAdminProject } from "../lib/store-admin-policy.ts";
+import { netlifyPasswordOnly, recentRecoveryClaim, storeAdminRecoveryAllowed, storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled, storeAdminProject } from "../lib/store-admin-policy.ts";
 import { isolatedStorefrontRoute } from "../lib/isolated-storefront.ts";
 
 test("requires explicit Preview flag and projection; does not bleed into Production", () => {
@@ -70,4 +70,18 @@ test("password only explicitly scoped to Netlify test, never Vercel production",
   assert.equal(netlifyPasswordOnly({HORECA_NETLIFY_SHOWCASE:"1",HORECA_NETLIFY_ADMIN_PASSWORD_ONLY:"1"}),true);
   assert.equal(netlifyPasswordOnly({HORECA_NETLIFY_SHOWCASE:"1",HORECA_NETLIFY_ADMIN_PASSWORD_ONLY:"1",VERCEL_ENV:"production"}),false);
   assert.equal(netlifyPasswordOnly({HORECA_NETLIFY_ADMIN_PASSWORD_ONLY:"1"}),false);
+});
+
+test("recovery route only on configured Netlify test, never Vercel",()=>{
+ const good={HORECA_NETLIFY_SHOWCASE:"1",HORECA_NETLIFY_ADMIN_ENABLED:"1",HORECA_NETLIFY_ADMIN_PASSWORD_ONLY:"1",HORECA_CATALOG_SUPABASE_PROJECT_REF:storeAdminProject,HORECA_STORE_ADMIN_PUBLISHABLE_KEY:"sb_publishable_synthetic0000000000",HORECA_STORE_ROOT_ID:"11111111-1111-4111-8111-111111111111",HORECA_STORE_ROOT_EMAIL:"owner@example.test"};
+ for(const method of ["GET","HEAD","POST"]) assert.equal(storeAdminRecoveryAllowed("/admin/store/recover",method,good),true);
+ assert.equal(storeAdminRecoveryAllowed("/admin/store/recover","PUT",good),false);
+ assert.equal(storeAdminRecoveryAllowed("/admin/store/recover","GET",{...good,VERCEL_ENV:"production"}),false);
+ assert.equal(storeAdminRecoveryAllowed("/admin/store/recover","GET",{...good,HORECA_NETLIFY_ADMIN_ENABLED:"0"}),false);
+ assert.equal(storeAdminRecoveryAllowed("/admin/store/recover/extra","GET",good),false);
+});
+test("validates fresh recovery for only root; fails stale/wrong owner/password/future/expired",()=>{
+ const now=10000, id="root", claim={sub:id,exp:now+3600,amr:[{method:"otp",timestamp:now-5}]};
+ assert.equal(recentRecoveryClaim(claim,id,now),true);
+ for(const bad of [{...claim,sub:"other"},{...claim,exp:now},{...claim,amr:[{method:"password",timestamp:now-5}]},{...claim,amr:[{method:"otp",timestamp:now-900}]},{...claim,amr:[{method:"otp",timestamp:now+1}]},null]) assert.equal(recentRecoveryClaim(bad,id,now),false);
 });
