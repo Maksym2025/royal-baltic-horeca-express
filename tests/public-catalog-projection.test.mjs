@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  catalogProjectionPoolConfig, catalogProjectionRows, catalogProjectionSelect, parseCatalogProjection, publicCatalogSource,
+  catalogProjectionPoolConfig, netlifyCatalogConnectionString, catalogProjectionRows, catalogProjectionSelect, parseCatalogProjection, publicCatalogSource,
 } from "../lib/server/public-catalog-projection.ts";
 
 const card = {
@@ -113,4 +113,34 @@ test("Netlify exclusively accepts the dedicated read-only role and project", () 
     assert.throws(() => catalogProjectionPoolConfig(url(role), ref, undefined, true, true), /CONFIG/);
   assert.throws(() => catalogProjectionPoolConfig(url("horeca_catalog_netlify_reader"), ref, undefined, true), /CONFIG/);
   assert.throws(() => catalogProjectionPoolConfig(url("horeca_catalog_netlify_reader", "abcdefghijklmnopqrst"), "abcdefghijklmnopqrst", undefined, true, true), /CONFIG/);
+});
+
+
+test("Netlify assembles the URI from only the dedicated password, including punctuation", () => {
+  const fixture = "synthetic:@/#?% +ü";
+  const uri = netlifyCatalogConnectionString(fixture);
+  const parsed = new URL(uri);
+  assert.equal(parsed.hostname, "aws-0-eu-central-1.pooler.supabase.com");
+  assert.equal(parsed.port, "6543");
+  assert.equal(decodeURIComponent(parsed.password), fixture);
+  assert.equal(parsed.username, "horeca_catalog_netlify_reader.rvefhqqlchnqjrnxzpnh");
+  assert.equal(parsed.search, "");
+  assert.equal(parsed.hash, "");
+  assert.equal(catalogProjectionPoolConfig(uri, "rvefhqqlchnqjrnxzpnh", undefined, true, true).ssl.rejectUnauthorized, true);
+  assert.throws(() => netlifyCatalogConnectionString(), /CONFIG/);
+});
+
+test("Netlify reference display keeps all fixture cards unavailable and unpriced without database access", async () => {
+  const { displayOffers } = await import("../lib/server/preview-offers.ts");
+  const old = process.env.HORECA_NETLIFY_SHOWCASE;
+  process.env.HORECA_NETLIFY_SHOWCASE = "1";
+  try {
+    const rows = await displayOffers();
+    assert.equal(rows.length, 12);
+    assert.ok(rows.every(p => p.status === "out_of_stock" && p.stock === 0 && p.cents === 0 && !p.previous));
+    assert.ok(rows.every(p => p.photo));
+  } finally {
+    if (old === undefined) delete process.env.HORECA_NETLIFY_SHOWCASE;
+    else process.env.HORECA_NETLIFY_SHOWCASE = old;
+  }
 });

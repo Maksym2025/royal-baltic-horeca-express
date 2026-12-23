@@ -106,7 +106,7 @@ function useWords() {
     groups: [c.all, c.fish, c.shell, c.eggs, c.deli],
   };
 }
-export function ExpressHeader({ offers }: { offers: Offer[] }) {
+export function ExpressHeader({ offers, readOnlyDemo = false }: { offers: Offer[]; readOnlyDemo?: boolean }) {
   const { locale, setLocale, c, t, money, groups } = useWords();
   const items = useRecords<Line>(cartKey);
   const query = useSearchParams().get("q") || "";
@@ -196,6 +196,8 @@ export function ExpressHeader({ offers }: { offers: Offer[] }) {
         </label>
         <span>· € EUR</span>
       </div>
+      {readOnlyDemo && <span className="hx-admin" title={c.test} aria-label={"Admin · " + c.test}><ShieldCheck size={19} /><span>Admin</span></span>}
+      {!readOnlyDemo && <>
       <Link href="/account" className="rb-header-account" aria-label={c.cab}>
         <UserRound size={21} />
         <span>{c.cab}</span>
@@ -210,6 +212,7 @@ export function ExpressHeader({ offers }: { offers: Offer[] }) {
         <ShieldCheck size={19} />
         <span>Admin</span>
       </Link>
+      </>}
       <a
         href="/cart"
         title={t("cart")}
@@ -500,10 +503,12 @@ export function ExpressShop({
   offers: source,
   view,
   id,
+  readOnlyDemo = false,
 }: {
   offers: Offer[];
   view: "home" | "detail" | "cart" | "checkout" | "account";
   id?: string;
+  readOnlyDemo?: boolean;
 }) {
   const { c, t, money, groups, locale } = useWords();
   const cart = useRecords<Line>(cartKey),
@@ -760,6 +765,7 @@ export function ExpressShop({
   const home = view === "home" || view === "cart";
   return (
     <main className="hx-root">
+      {readOnlyDemo && <p role="status" className="hx-note" style={{ textAlign: "center", margin: 0, padding: "0.7rem 1rem" }}>{c.test}</p>}
       {home && !q && <Captain />}
       <div className="ex ex-main">
         {home && !q && (
@@ -865,8 +871,8 @@ export function ExpressShop({
               </div>
               {!results.length && <p role="status">{c.none}</p>}
               <small className="hx-note">
-                {c.test} ·{" "}
-                <Link prefetch={false} href="/admin/store/preview">{c.admin}</Link>
+                {c.test}{!readOnlyDemo && <> ·{" "}
+                <Link prefetch={false} href="/admin/store/preview">{c.admin}</Link></>}
               </small>
             </section>
           ) : (
@@ -1014,7 +1020,7 @@ export function ExpressShop({
               </div>
               <small>{c.test}</small>
               {basket(true)}
-              {!!lines.length && !mismatch && view !== "checkout" && (
+              {!readOnlyDemo && !!lines.length && !mismatch && view !== "checkout" && (
                 <a href="/checkout" className="ex-btn">
                   {c.next}
                   <ArrowRight size={18} />

@@ -118,6 +118,11 @@ o/bKiIz+Fq8=
 -----END CERTIFICATE-----`;
 
 const productionProject = "rvefhqqlchnqjrnxzpnh";
+
+export function netlifyCatalogConnectionString(password?: string) {
+  if (!password) throw new Error("CATALOG_PROJECTION_CONFIG");
+  return `postgresql://horeca_catalog_netlify_reader.${productionProject}:${encodeURIComponent(password)}@aws-0-eu-central-1.pooler.supabase.com:6543/postgres`;
+}
 const previewCardPrefix = "rb-horeca-preview-";
 
 export function catalogProjectionRows(
@@ -147,7 +152,7 @@ export async function readPublicCatalogProjection(options: { allowUnpublished?: 
   if (!pool) {
     try {
       pool = new Pool(catalogProjectionPoolConfig(
-        process.env.HORECA_CATALOG_DATABASE_URL, projectRef,
+        netlify ? netlifyCatalogConnectionString(process.env.HORECA_CATALOG_NETLIFY_PASSWORD) : process.env.HORECA_CATALOG_DATABASE_URL, projectRef,
         process.env.HORECA_CATALOG_DATABASE_CA ?? (projectRef === productionProject ? horecaSupabaseCA : undefined),
         production, netlify,
       ));

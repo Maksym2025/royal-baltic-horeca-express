@@ -14,8 +14,9 @@ const standaloneFiles = new Set([
   "/manifest.json", "/offline.html", "/sw.js",
 ]);
 
-export function isolatedStorefrontRoute(pathname: string, method: string) {
+export function isolatedStorefrontRoute(pathname: string, method: string, netlifyDemo = false) {
   if (method !== "GET" && method !== "HEAD") return "closed";
+  if (netlifyDemo && ["/cart", "/recipes/salmon-0.webp"].includes(pathname)) return "allow";
   if (pathname === "/api/auth/get-session") return "anonymous";
   if (pathname === "/live") return "catalog-redirect";
   if (pathname === "/api/catalog" || standalonePages.has(pathname) ||

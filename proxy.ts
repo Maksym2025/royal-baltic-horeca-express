@@ -40,7 +40,7 @@ export function proxy(request: NextRequest) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   }
-  const result = isolatedStorefrontRoute(request.nextUrl.pathname, request.method);
+  const result = isolatedStorefrontRoute(request.nextUrl.pathname, request.method, netlifyShowcase());
   if (result === "allow") {
     const response = NextResponse.next();
     if (netlifyShowcase()) response.headers.set("X-Robots-Tag", "noindex, nofollow");

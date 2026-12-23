@@ -1,5 +1,5 @@
 import {rehearsal} from "@/lib/rehearsal";
-import {offers} from "@/lib/server/preview-offers";
+import {displayOffers} from "@/lib/server/preview-offers";
 import {ExpressHeader} from "@/components/express/shop";
 import { cookies } from "next/headers";
 import { I18nProvider } from "@/components/i18n-provider";
@@ -7,7 +7,7 @@ import { MarketFooter } from "@/components/market-footer";
 import { SupportChat } from "@/components/support-chat";
 import { AppHeader } from "@/components/app-header";
 import { storeAdminCatalogSource, storeAdminEnabled } from "@/lib/store-admin-policy";
-import { isolatedShowcase } from "@/lib/isolated-storefront";
+import { isolatedShowcase, netlifyShowcase } from "@/lib/isolated-storefront";
 import { isLocale } from "@/lib/i18n/dictionaries";
 import { siteTitle, pwaName, siteDescription, openGraphLocale } from "@/lib/site-brand";
 import { PrivacyProvider } from "@/components/privacy/privacy-provider";
@@ -57,7 +57,7 @@ export default async function Layout({
       <body>
         <I18nProvider initialLocale={locale}>
           <PrivacyProvider>
-            {rehearsal() ? <ExpressHeader offers={await offers()} /> : <AppHeader showcaseOnly={showcaseOnly} />}
+            {(rehearsal() || netlifyShowcase()) ? <ExpressHeader offers={await displayOffers()} readOnlyDemo={netlifyShowcase()} /> : <AppHeader showcaseOnly={showcaseOnly} />}
             {children}
             <MarketFooter showcaseOnly={showcaseOnly} storeAdminAvailable={storeAdminEnabled()} />
             {(rehearsal() || supportEnabled) && <SupportChat readOnly={showcaseOnly} consultEnabled={!showcaseOnly && process.env.HORECA_CONSULT_ENABLED === "1"}/>}

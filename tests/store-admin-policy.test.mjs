@@ -56,3 +56,15 @@ test("Netlify migration forces projection and denies admin even with rehearsal f
     else process.env.HORECA_NETLIFY_SHOWCASE = old;
   }
 });
+
+
+test("Netlify test shop permits the browser-only basket but no checkout, auth, or writes", () => {
+  assert.equal(isolatedStorefrontRoute("/cart", "GET", true), "allow");
+  assert.equal(isolatedStorefrontRoute("/cart", "GET"), "closed");
+  for (const path of ["/checkout", "/account", "/admin/store", "/admin/store/preview", "/api/rehearsal", "/api/orders"]) {
+    assert.equal(isolatedStorefrontRoute(path, "GET", true), "closed");
+    assert.equal(isolatedStorefrontRoute(path, "POST", true), "closed");
+  }
+  assert.equal(isolatedStorefrontRoute("/api/catalog", "GET", true), "allow");
+  assert.equal(isolatedStorefrontRoute("/cart", "POST", true), "closed");
+});

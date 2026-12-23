@@ -5,6 +5,7 @@ import { inflateRawSync, deflateRawSync } from "node:zlib";
 import { z } from "zod";
 import { get } from "@vercel/blob";
 import { rehearsal } from "../rehearsal";
+import { netlifyShowcase } from "../isolated-storefront";
 import { initial } from "./rehearsal-catalog";
 import type { Offer } from "../express-offers";
 export const key = "rb-ex-draft-v2";
@@ -133,4 +134,14 @@ export async function offers(all = false): Promise<Offer[]> {
     } catch {}
   rows ??= (await published()).rows;
   return all ? rows : rows.filter((p) => p.status !== "withdrawn");
+}
+
+// The requested reference storefront uses synthetic fixtures. On Netlify do not read
+// draft cookies, private Vercel Blob, authorization data or any live stock.
+export async function displayOffers(): Promise<Offer[]> {
+  return netlifyShowcase()
+    ? initial.filter(p => p.status !== "withdrawn").map(p => ({
+        ...p, stock: 0, status: "out_of_stock" as const, cents: 0, unit: undefined, previous: undefined,
+      }))
+    : offers();
 }
