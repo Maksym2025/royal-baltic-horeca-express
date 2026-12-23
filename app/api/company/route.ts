@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   try {
     const session = await auth.api.getSession({ headers: req.headers });
     if (!session?.user?.id) throw new ApiError(401, "Anmeldung erforderlich.");
-    if(unifiedEnabled()){const account=await requireUser(req);return Response.json({company:await unifiedCompany(account.id),role:account.role},{headers:{"Cache-Control":"no-store"}});}
+    if(unifiedEnabled()){const account=await requireUser(req);return Response.json({company:await unifiedCompany(account.id),role:account.role,profileEditable:false},{headers:{"Cache-Control":"no-store"}});}
     const db = database();
     const [record] = await db
       .select({ restaurant: restaurants })
@@ -33,7 +33,7 @@ export async function GET(req: Request) {
       .limit(1);
     const account = await requireUser(req);
     return Response.json(
-      { company: record?.restaurant ?? null, role: account.role },
+      { company: record?.restaurant ?? null, role: account.role, profileEditable: true },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (e) {
