@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  ...(process.env.NETLIFY === "true" ? { experimental: { turbopackFileSystemCacheForBuild: false } } : {}),
   env: {
     HORECA_NETLIFY_SHOWCASE: process.env.NETLIFY === "true" || process.env.HORECA_NETLIFY_SHOWCASE === "1" ? "1" : "0",
   },

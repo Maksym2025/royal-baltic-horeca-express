@@ -1,0 +1,5 @@
+[build]
+  # The catalog credential is for Functions at runtime, never the compiler.
+  # Drop only generated compiler caches so cached environment values are not retained.
+  command = "node -e \"for(const p of ['.next/cache','.netlify/.next/cache']) require('node:fs').rmSync(p,{recursive:true,force:true})\" && env -u HORECA_CATALOG_NETLIFY_PASSWORD -u HORECA_CATALOG_DATABASE_URL npm run build"
+  publish = ".next"
