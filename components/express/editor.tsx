@@ -4,6 +4,7 @@ import {
   shot,
   carton,
   limit,
+  displayStockStatus,
   type Translation,
   type Shot,
 } from "@/lib/express-offers";
@@ -56,7 +57,11 @@ export function Product({
   );
   function patch(d: Partial<Offer>) {
     dirty();
-    set((old) => ({ ...old, ...d }));
+    set((old) => {
+      const next = { ...old, ...d };
+      if (test) next.status = displayStockStatus(next.status, next.stock > 0);
+      return next;
+    });
   }
   const [lang, change] = useState<(typeof langs)[number]>("ru");
   const base = (l: typeof lang) => ({
@@ -413,12 +418,16 @@ export function Product({
               <label>
                 Статус
                 <select
-                  value={r.status}
+                  value={test && r.status !== "expected" && r.status !== "withdrawn" ? "auto" : r.status}
                   onChange={(e) =>
-                    patch({ status: e.target.value as Offer["status"] })
+                    patch({ status: e.target.value === "auto" ? displayStockStatus(undefined, r.stock > 0) : e.target.value as Offer["status"] })
                   }
                 >
-                  {Object.entries({
+                  {Object.entries(test ? {
+                    auto: r.stock > 0 ? "По остатку · в наличии" : "По остатку · нет в наличии",
+                    expected: "Ожидается",
+                    withdrawn: "Скрыт",
+                  } : {
                     in_stock: "В наличии",
                     out_of_stock: "Нет в наличии",
                     expected: "Ожидается",

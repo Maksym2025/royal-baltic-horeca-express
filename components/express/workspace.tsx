@@ -58,9 +58,10 @@ const euro = (n: number) =>
   new Intl.NumberFormat("ru-RU", { style: "currency", currency: "EUR" }).format(
     n / 100,
   );
-const state = (p: Offer) =>
+const state = (p: Offer, displayOnly = false) =>
   p.status === "withdrawn"
     ? "Скрыт"
+    : displayOnly ? p.status === "expected" ? "Ожидается" : p.status === "in_stock" ? "В наличии" : "Нет в наличии"
     : limit(p)
       ? "В наличии"
       : p.status === "expected"
@@ -71,7 +72,7 @@ const state = (p: Offer) =>
 function cover(p: Offer) {
   return p.gallery?.[0] ?? { ...shot(p.photo), fit: false };
 }
-function exportRows(items: Offer[]) {
+function exportRows(items: Offer[], displayOnly = false) {
   const lines = [
     [
       "Артикул",
@@ -93,7 +94,7 @@ function exportRows(items: Offer[]) {
       p.kg,
       p.minimum || 1,
       p.stock,
-      state(p),
+      state(p, displayOnly),
     ]),
   ];
   const data = lines
@@ -241,8 +242,8 @@ export function Editor({
     return () => window.removeEventListener("beforeunload", guard);
   }, [dirty]);
   const visible = rows.filter((p) => p.status !== "withdrawn"),
-    available = visible.filter((p) => netlifyEditor ? p.stock>0 : limit(p)),
-    waiting = visible.filter((p) => netlifyEditor ? p.stock===0 : !limit(p));
+    available = visible.filter((p) => netlifyEditor ? p.status==="in_stock" : limit(p)),
+    waiting = visible.filter((p) => netlifyEditor ? p.status!=="in_stock" : !limit(p));
   function go(target: number, selected = "Все статусы", category = 0) {
     if (dirty && !confirm("Закрыть карточку без сохранения?")) return;
     mark(false);
@@ -272,7 +273,7 @@ export function Editor({
             ? p.weekly
             : status === "Выбор шефа"
               ? p.chef
-              : (netlifyEditor ? p.stock>0 ? "В наличии" : "Нет в наличии" : state(p)) === status)) &&
+              : state(p, netlifyEditor) === status)) &&
       [p.sku, title(p), p.species, p.origin]
         .join(" ")
         .toLowerCase()
@@ -405,8 +406,8 @@ export function Editor({
                       <td data-label="мин. ">{p.minimum || 1} ящ.</td>
                     )}
                     <td>
-                      <span className={styles.pill} data-ok={netlifyEditor ? p.stock>0 : !!limit(p)}>
-                        {netlifyEditor ? p.stock>0 ? "В наличии" : "Нет в наличии" : state(p)}
+                      <span className={styles.pill} data-ok={netlifyEditor ? p.status==="in_stock" : !!limit(p)}>
+                        {state(p, netlifyEditor)}
                       </span>
                     </td>
                   </>
@@ -684,7 +685,7 @@ export function Editor({
                     </select>
                     <button
                       className={styles.secondary}
-                      onClick={() => exportRows(filtered)}
+                      onClick={() => exportRows(filtered, netlifyEditor)}
                       disabled={!filtered.length}
                     >
                       <Download size={16} />

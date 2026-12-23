@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { carton, type Offer } from "./express-offers";
+import { carton, displayStockStatus, type Offer } from "./express-offers";
 import { initial } from "./server/rehearsal-catalog";
 export const fixtureIds = initial.map(p => p.id);
 const productId = z.string().refine(id => fixtureIds.includes(id) || /^item-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id));
@@ -30,8 +30,7 @@ function makeOffers(data: unknown, owner = false):Offer[] {
     if(!base && !editor) return [];
     const unit=row?.price_kg_cents || undefined;
     const kg=editor?.kg??base?.kg??1;
-    const status=editor?.status==="withdrawn" || editor?.status==="expected" ? editor.status
-      : ((row && ("available" in row ? row.available : row.display_stock>0)) && editor?.status!=="out_of_stock" ? "in_stock" : "out_of_stock");
+    const status=displayStockStatus(editor?.status, !!row && ("available" in row ? row.available : row.display_stock>0));
     if(!owner && status==="withdrawn") return [];
     const offer:Offer={...base,...editor,...(!base && editor ? {name:editor.translations.ru?.name,description:editor.translations.ru?.description}:{}),id,kg,group:editor?.group??base?.group??1,cold:editor?.cold??base?.cold??0,temp:editor?.temp??base?.temp??"",
       photo:editor?.gallery[0].file.startsWith("data:") ? (base?.photo??"") : editor?.gallery[0].file??base?.photo??"",stock:owner&&row&&"display_stock" in row?row.display_stock:0,status,

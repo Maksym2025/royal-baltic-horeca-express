@@ -30,6 +30,10 @@ export type Offer = {
   status: "in_stock" | "out_of_stock" | "expected" | "withdrawn";
   temp: string;
 };
+// Test-store availability follows displayed stock unless the owner explicitly
+// marks the card as expected or hidden. Guest projections pass a boolean only.
+export const displayStockStatus = (status: Offer["status"] | undefined, available: boolean): Offer["status"] =>
+  status === "expected" || status === "withdrawn" ? status : available ? "in_stock" : "out_of_stock";
 export const limit = (p: Offer) =>
   p.status === "in_stock" && p.stock >= (p.minimum || 1)
     ? catalogCartonLimit(p.stock, p.cents, p.status)

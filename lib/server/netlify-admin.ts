@@ -1,6 +1,7 @@
 import { netlifyShowcase } from "../isolated-storefront";
 import { storeAdminProject, storeAdminEnabled } from "../store-admin-policy";
 import { storeAdminSession } from "./store-admin-auth";
+import { displayStockStatus } from "../express-offers";
 import { editInput, ownerRows, editorData } from "../netlify-merchandising";
 
 async function callOwnerRpc(name: "horeca_netlify_read_editor" | "horeca_netlify_publish_editor" | "horeca_netlify_publish_merchandising", body: object) {
@@ -25,6 +26,7 @@ export async function writeOwnerMerchandising(form: FormData) {
 export async function writeOwnerEditor(input: unknown, metadata:unknown) {
  const parsed=editInput.parse(input);
  const editor=editorData.parse(metadata);
+ editor.status=displayStockStatus(editor.status,parsed.p_display_stock>0);
  for(const photo of editor.gallery) {
    if(!photo.file.startsWith("data:"))continue;
    const bytes=Buffer.from(photo.file.slice("data:image/webp;base64,".length),"base64");

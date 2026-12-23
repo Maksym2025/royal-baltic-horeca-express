@@ -32,3 +32,23 @@ test("owner editor preserves gallery, translations, 12 fixtures, public hides st
   assert.throws(()=>editorData.parse({...editor,gallery:[{...editor.gallery[0],file:"https://bad.example/x"}]}));
   assert.throws(()=>editorData.parse({...editor,gallery:[{...editor.gallery[0],scale:301}]}));
 });
+
+test("test availability follows stock across fresh owner and guest projections; expected and hidden override", async () => {
+  const {editorData,ownerEditorOffers,merchandisingOffers}=await import("../lib/netlify-merchandising.ts");
+  const {displayStockStatus}=await import("../lib/express-offers.ts");
+  let editor=editorData.parse({sku:"RB-101",group:1,kg:5,cold:0,temp:"",status:"out_of_stock",gallery:[{file:"product-0.jpg",x:0,y:0,scale:100,fit:false}],translations:{ru:{name:"Синтетический товар",description:"Тест"}}});
+  for (const [stock, version, status] of [[0,1,"out_of_stock"],[17,2,"in_stock"],[0,3,"out_of_stock"]]) {
+    const owner=ownerEditorOffers([{product_id:"salmon",price_kg_cents:1234,display_stock:stock,version,editor}]).rows.find(p=>p.id==="salmon");
+    const guest=merchandisingOffers([{product_id:"salmon",price_kg_cents:1234,available:stock>0,editor}]).find(p=>p.id==="salmon");
+    assert.equal(owner.status,status);assert.equal(owner.stock,stock);
+    assert.equal(guest.status,status);assert.equal(guest.stock,0);assert.equal(limit(guest),0);
+    editor={...editor,status:displayStockStatus(owner.status,stock>0)};
+  }
+  for(const status of ["expected","withdrawn"]) {
+    editor={...editor,status};
+    const owner=ownerEditorOffers([{product_id:"salmon",price_kg_cents:1234,display_stock:17,version:4,editor}]).rows.find(p=>p.id==="salmon");
+    const guest=merchandisingOffers([{product_id:"salmon",price_kg_cents:1234,available:true,editor}]).find(p=>p.id==="salmon");
+    assert.equal(owner.status,status);
+    if(status==="withdrawn")assert.equal(guest,undefined);else assert.equal(guest.status,status);
+  }
+});
