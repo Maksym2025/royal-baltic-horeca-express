@@ -1,5 +1,7 @@
 # HoReCa Express - Royal Baltic Trade
 
+**Начните здесь:** [Карта проекта / передача разработчику (PROJECT_MAP.md)](PROJECT_MAP.md) — актуальные версии, витрины, админка, проверка заказа и следующие шаги.
+
 Royal Baltic &Co OÜ’s B2B seafood platform for hospitality professionals.
 The public commercial opening of the storefront is a separate decision;
 a code deployment does not authorize public orders.
