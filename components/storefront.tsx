@@ -24,6 +24,7 @@ import {
 import { useI18n } from "./i18n-provider";
 import { HomeCollection, HomeGroups, showcaseCopy, useHomeCollections } from "./home-collections";
 import { shopCopy } from "./shop-copy";
+import { CatalogRecentlyViewed } from "./recently-viewed";
 export function Storefront({
   featured = false,
   basket = false,
@@ -273,6 +274,7 @@ export function Storefront({
       )}
     </section>
     {showcase && <HomeCollection slug="chef" products={products} blocks={blocks} />}
+    {!loading && !error && !featured && !basket && <CatalogRecentlyViewed products={products} inCart={Object.keys(cart).filter(id => cart[id] > 0)}/>}
     </>
   );
 }

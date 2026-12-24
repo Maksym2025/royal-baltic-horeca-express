@@ -1,0 +1,9 @@
+.reminder { display:flex; align-items:center; gap:1rem; background:#eef7f7; border:1px solid #c2dcdc; border-radius:14px; padding:1rem; margin:0 0 1.25rem; color:#12394a; }
+.icon { display:grid; place-items:center; flex:0 0 48px; height:48px; background:#fff; border-radius:12px; color:#14757e; }
+.reminder h2 { font-size:1.05rem; font-weight:700; margin:0 0 .25rem; }
+.reminder p { font-size:.9rem; margin:0; line-height:1.5; color:#365b66; }
+.reminder > div { flex:1; min-width:0; }
+.reminder a { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:44px; padding:.6rem .9rem; color:#fff; background:#12666d; border-radius:9px; font-size:.9rem; font-weight:650; text-decoration:none; }
+.reminder a:focus-visible { outline:2px solid #087682; outline-offset:3px; }
+:global([dir="rtl"]) .reminder a svg { transform:scaleX(-1); }
+@media(max-width:640px) { .reminder { flex-wrap:wrap; gap:.75rem; } .reminder a { flex-basis:100%; } }

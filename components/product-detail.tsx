@@ -12,6 +12,7 @@ import {productDescription, productStorage} from '@/lib/product-storage';
 import {readShopCart,cartKey} from '@/lib/shop-cart';
 import {useI18n} from './i18n-provider';
 import {shopCopy} from './shop-copy';
+import {CatalogDetailHistory} from './recently-viewed';
 import {CatalogCardAvailability, CatalogCardPrice, CatalogCaseWeight, CatalogPhoto, CatalogStepper, CatalogStorageChips, catalogCardMessages, cartonCount, formatCatalogMoney, productCollectionLabel} from './catalog-card-facts';
 
 export function ProductDetail({id}:{id:string}){
@@ -121,6 +122,7 @@ export function ProductDetail({id}:{id:string}){
          </section>
        </section>
      </div>
+     {!userId && p.active && <CatalogDetailHistory id={p.id}/>}
    </main>
  );
 }

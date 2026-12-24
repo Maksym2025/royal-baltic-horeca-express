@@ -3,7 +3,7 @@ import type { Locale } from "@/lib/i18n/dictionaries";
 const copy = {
   fr: {
     settings: "Paramètres des cookies",
-    essentialOnly: "HoReCa Express utilise uniquement des cookies et un stockage nécessaires. Aucun traceur publicitaire ou d’audience n’est actif.",
+    essentialOnly: "HoReCa Express utilise des cookies et un stockage nécessaires. Vous pouvez aussi activer l’historique local des produits consultés. Aucun traceur publicitaire ou d’audience n’est actif.",
     optionalIntro: "Les services facultatifs sont désactivés tant que vous ne les avez pas acceptés.",
     essential: "Toujours actifs",
     purpose: "Connexion et sécurité, panier et commandes, langue choisie, accès hors ligne et assistance à votre demande.",
@@ -18,7 +18,7 @@ const copy = {
   },
   de: {
     settings: "Cookie-Einstellungen",
-    essentialOnly: "HoReCa Express verwendet nur notwendige Cookies und Speicherfunktionen. Werbe- und Reichweiten-Tracker sind nicht aktiv.",
+    essentialOnly: "HoReCa Express verwendet notwendige Cookies und Speicherfunktionen. Sie können außerdem den lokalen Produktverlauf aktivieren. Werbe- und Reichweiten-Tracker sind nicht aktiv.",
     optionalIntro: "Optionale Dienste bleiben deaktiviert, bis Sie ihnen zustimmen.",
     essential: "Immer aktiv",
     purpose: "Anmeldung und Sicherheit, Warenkorb und Bestellungen, gewählte Sprache, Offline-Zugang und Support auf Anfrage.",
@@ -33,7 +33,7 @@ const copy = {
   },
   en: {
     settings: "Cookie settings",
-    essentialOnly: "HoReCa Express only uses essential cookies and storage. No advertising or audience tracking is active.",
+    essentialOnly: "HoReCa Express uses essential cookies and storage. You can also enable local viewed-product history. No advertising or audience tracking is active.",
     optionalIntro: "Optional services are disabled until you agree to them.",
     essential: "Always active",
     purpose: "Sign-in and security, cart and orders, your chosen language, offline access and support on request.",
@@ -48,7 +48,7 @@ const copy = {
   },
   ru: {
     settings: "Настройки cookies",
-    essentialOnly: "HoReCa Express использует только необходимые cookies и хранилище браузера. Рекламные трекеры и аналитика посещений не используются.",
+    essentialOnly: "HoReCa Express использует необходимые cookies и хранилище браузера. Вы можете также включить локальную историю просмотренных товаров. Рекламные трекеры и аналитика посещений не используются.",
     optionalIntro: "Необязательные сервисы отключены, пока вы не дадите согласие.",
     essential: "Всегда активны",
     purpose: "Вход и безопасность, корзина и заказы, выбранный язык, офлайн-доступ и поддержка по запросу.",
@@ -63,7 +63,7 @@ const copy = {
   },
   ar: {
     settings: "إعدادات ملفات تعريف الارتباط",
-    essentialOnly: "يستخدم HoReCa Express ملفات تعريف الارتباط والتخزين الضرورية فقط، دون أدوات تتبع الإعلانات أو قياس الجمهور.",
+    essentialOnly: "يستخدم HoReCa Express ملفات تعريف الارتباط والتخزين الضرورية. يمكنك أيضًا تفعيل سجل المنتجات التي شاهدتها محليًا، دون أدوات تتبع الإعلانات أو قياس الجمهور.",
     optionalIntro: "تظل الخدمات الاختيارية معطلة إلى أن توافق على تشغيلها.",
     essential: "تعمل دائمًا",
     purpose: "تسجيل الدخول والأمان وسلة التسوق والطلبات واللغة المختارة والوصول دون اتصال والدعم عند الطلب.",

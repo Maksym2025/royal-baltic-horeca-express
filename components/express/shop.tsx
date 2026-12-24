@@ -16,6 +16,7 @@ import {
   ArrowRight,
   ArrowLeft,
   ShoppingCart,
+  ShoppingBasket,
   Search,
   UserRound,
   Package,
@@ -45,6 +46,8 @@ import {
 } from "@/lib/express-offers";
 import { labels } from "./copy";
 import { heroCopy } from "../hero-copy";
+import { CartReminder } from "../cart-reminder";
+import { ExpressRecentlyViewed } from "../recently-viewed";
 import "../home-showcase.css";
 import "./shop.css";
 import "./market.css";
@@ -108,7 +111,8 @@ function useWords() {
 }
 export function ExpressHeader({ offers, readOnlyDemo = false }: { offers: Offer[]; readOnlyDemo?: boolean }) {
   const { locale, setLocale, c, t, money, groups } = useWords();
-  const items = useRecords<Line>(cartKey);
+  const storedItems = useRecords<Line>(cartKey);
+  const items = readOnlyDemo ? [] : storedItems;
   const query = useSearchParams().get("q") || "";
   const totals = items.reduce(
     (a, l) => {
@@ -213,27 +217,22 @@ export function ExpressHeader({ offers, readOnlyDemo = false }: { offers: Offer[
         <span>Admin</span>
       </Link>
       </>}
-      <a
+      <Link
         href="/cart"
-        title={t("cart")}
-        aria-label={`${t("cart")} · ${totals.boxes} ${c.box} · ${money(totals.value)}`}
-        className="rb-header-cart"
-        onClick={(e) => {
-          if (document.querySelector("#basket")) {
-            e.preventDefault();
-            window.dispatchEvent(new Event("drawer"));
-          }
-        }}
+        prefetch={false}
+        title={c.cartTitle}
+        aria-label={`${c.cartTitle} · ${totals.boxes} ${c.box} · ${money(totals.value)}`}
+        className="rb-header-cart hx-cart-link"
       >
-        <ShoppingCart size={23} aria-hidden="true" />
-        <span aria-live="polite">
-          <small>
-            {totals.boxes} {c.box} · {Number(totals.weight.toFixed(3))}{" "}
-            {locale === "ru" ? "кг" : "kg"}
-          </small>
+        <span className="hx-cart-symbol" aria-hidden="true">
+          <ShoppingBasket size={24} strokeWidth={1.7} />
+          {totals.boxes > 0 && <span className="hx-cart-count">{totals.boxes > 99 ? "99+" : totals.boxes}</span>}
+        </span>
+        <span className="hx-cart-caption" aria-live="polite">
+          <small>{c.cartTitle}</small>
           <strong>{money(totals.value)}</strong>
         </span>
-      </a>
+      </Link>
     </header>
   );
 }
@@ -513,8 +512,9 @@ export function ExpressShop({
   readOnlyDemo?: boolean;
 }) {
   const { c, t, money, groups, locale } = useWords();
-  const cart = useRecords<Line>(cartKey),
+  const storedCart = useRecords<Line>(cartKey),
     history = useRecords<Receipt>(historyKey);
+  const cart = readOnlyDemo ? [] : storedCart;
   const drawer = useRef<HTMLDialogElement>(null);
   const params = useSearchParams();
   const q = params.get("q") || "";
@@ -545,10 +545,9 @@ export function ExpressShop({
   useEffect(() => {
     const open = () => drawer.current?.showModal();
     window.addEventListener("drawer", open);
-    if (location.pathname === "/cart") open();
     return () => window.removeEventListener("drawer", open);
   }, []);
-  const matching = (id: string) => offers.find((p) => p.id === id);
+  const matching = (id: string) => offers.find((p) => p.id === id && p.status !== "withdrawn");
   const lines = cart.flatMap((line) => {
     const p = matching(line.id);
     return p && Number.isSafeInteger(line.n) && line.n > 0
@@ -558,8 +557,8 @@ export function ExpressShop({
   const mismatch =
     lines.length !== cart.length ||
     lines.some(
-      ({ p, n }, i) =>
-        n < (p.minimum || 1) || n > limit(p) || p.cents !== cart[i].cents,
+      ({ p, n }) =>
+        n < (p.minimum || 1) || n > limit(p) || p.cents !== cart.find((l) => l.id === p.id)?.cents,
     );
   const weight = lines.reduce((a, { p, n }) => a + p.kg * n, 0),
     amount = lines.reduce((a, { p, n }) => a + p.cents * n, 0);
@@ -570,12 +569,14 @@ export function ExpressShop({
   }
   function change(p: Offer, n: number) {
     if (readOnlyDemo) return;
-    update([
-      ...cart.filter((l) => l.id !== p.id),
-      ...(n >= (p.minimum || 1) && n <= limit(p)
-        ? [{ id: p.id, n, cents: p.cents }]
-        : []),
-    ]);
+    const next = { id: p.id, n, cents: p.cents };
+    if (n < (p.minimum || 1) || n > limit(p)) {
+      update(cart.filter((l) => l.id !== p.id));
+    } else if (cart.some((l) => l.id === p.id)) {
+      update(cart.map((l) => l.id === p.id ? next : l));
+    } else {
+      update([...cart, next]);
+    }
   }
   const draw = (p: Offer, detail = false, promo = false) => {
     const count = cart.find((l) => l.id === p.id)?.n || 0;
@@ -634,87 +635,65 @@ export function ExpressShop({
       Number(readOnlyDemo ? b.status === "in_stock" : !!limit(b)) - Number(readOnlyDemo ? a.status === "in_stock" : !!limit(a)) ||
       (sort === "price" ? a.cents / a.kg - b.cents / b.kg : 0),
   );
-  const basket = (edit: boolean) => (
-    <div className="ex-stack">
-      {!cart.length && <p>{c.empty}</p>}
-      {lines.map(({ p, n }) => (
-        <div key={p.id} className="ex-line">
-          <div style={{ width: 78, height: 64, flexShrink: 0 }}>
-            <Frame
-              s={
-                p.gallery?.[0] || {
-                  file: p.photo,
-                  x: 0,
-                  y: 0,
-                  fit: true,
-                  scale: 100,
-                }
-              }
-              title=""
-            />
-          </div>
-          <div>
-            <b>{p.name || c[p.id]}</b>
-            <small style={{ display: "block" }}>
-              {c.minimum} {p.minimum || 1} {c.box}
-            </small>
-            <p>
-              {n} × {p.kg} kg · {money(p.cents * n)}
-            </p>
-            {edit && (
-              <Step
-                min={p.minimum || 1}
-                value={n}
-                title={p.name || c[p.id]}
-                max={limit(p)}
-                on={(v) => change(p, v)}
-              />
-            )}
-          </div>
-          {edit && (
-            <button
-              aria-label={c.remove + " " + p.name}
-              onClick={() => change(p, 0)}
-            >
-              <Trash2 size={19} />
-            </button>
-          )}
+  const boxes = lines.reduce((sum, { n }) => sum + n, 0);
+  const basketItems = (edit: boolean) => (
+    <div className="hx-cart-items">
+      {!cart.length && (
+        <div className="hx-cart-empty">
+          <span className="hx-cart-empty-icon"><ShoppingBasket size={38} strokeWidth={1.5} aria-hidden="true" /></span>
+          <h2>{c.empty}</h2>
+          <p>{readOnlyDemo ? c.cartClosedHint : c.cartEmptyHint}</p>
+          <Link className="ex-btn" prefetch={false} href="/#catalog">{c.go}<ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
+      )}
+      {lines.map(({ p, n }) => (
+        <article className="hx-cart-line" key={p.id}>
+          <Link prefetch={false} href={"/products/" + p.id} className="hx-cart-photo" aria-label={p.name || c[p.id]}>
+            <Frame s={p.gallery?.[0] || { file:p.photo, x:0, y:0, fit:true, scale:100 }} title="" />
+          </Link>
+          <div className="hx-cart-product">
+            <small>{p.sku || p.id} · {groups[p.group]}</small>
+            <Link prefetch={false} href={"/products/" + p.id}>{p.name || c[p.id]}</Link>
+            <p>{p.kg} kg / {c.box} · {c.minimum} {p.minimum || 1} {c.box}</p>
+            <small>{p.cents > 0 ? money(p.cents) : c.ask} / {c.box}</small>
+          </div>
+          {edit && !readOnlyDemo ? (
+            <div className="hx-cart-quantity">
+              <Step min={p.minimum || 1} value={n} title={p.name || c[p.id]} max={limit(p)} on={(v) => change(p, v)} />
+              <small>{Number((p.kg * n).toFixed(3))} kg</small>
+            </div>
+          ) : <div className="hx-cart-quantity"><b>{n} × {p.kg} kg</b></div>}
+          <strong className="hx-cart-line-price">{p.cents > 0 ? money(p.cents * n) : c.ask}</strong>
+          {edit && !readOnlyDemo && <button className="hx-cart-remove" type="button" title={c.remove} aria-label={c.remove + " " + p.name} onClick={() => change(p, 0)}><Trash2 size={18} strokeWidth={1.7} /></button>}
+        </article>
       ))}
       {mismatch && (
-        <>
-          <p role="alert">{c.changed}</p>
-          <button
-            className="ex-btn"
-            onClick={() =>
-              update(
-                lines
-                  .filter(({ p }) => limit(p))
-                  .map(({ p, n }) => ({
-                    id: p.id,
-                    n: Math.max(p.minimum || 1, Math.min(limit(p), n)),
-                    cents: p.cents,
-                  })),
-              )
-            }
-          >
-            {c.edit}
-          </button>
-        </>
-      )}
-      {!!lines.length && (
-        <>
-          <p>{c.delivery}</p>
-          <div className="ex-between">
-            <b>
-              {c.total} · {weight} kg
-            </b>
-            <strong>{money(amount)}</strong>
-          </div>
-        </>
+        <div className="hx-cart-warning" role="alert">
+          <p>{c.changed}</p>
+          {!readOnlyDemo && <button className="ex-btn" onClick={() => update(lines.filter(({ p }) => limit(p)).map(({ p,n }) => ({ id:p.id, n:Math.max(p.minimum || 1,Math.min(limit(p),n)), cents:p.cents })))}>{c.edit}</button>}
+        </div>
       )}
     </div>
   );
+  const basketSummary = (checkoutLink: boolean) => (
+    <div className="hx-cart-summary ex-stack">
+      <h2>{c.cartSummary}</h2>
+      <dl>
+        <div><dt>{c.cartCount}</dt><dd>{boxes}</dd></div>
+        <div><dt>{c.cartWeight}</dt><dd>{Number(weight.toFixed(3))} kg</dd></div>
+        <div><dt>{c.cartSubtotal}</dt><dd>{money(amount)}</dd></div>
+        <div><dt>{c.cartDelivery}</dt><dd>{lines.length ? c.cartQuote : "—"}</dd></div>
+      </dl>
+      <div className="hx-cart-total"><span>{c.total}</span><strong>{money(amount)}</strong></div>
+      <p className="hx-cart-summary-note">{c.delivery}</p>
+      {checkoutLink && (readOnlyDemo || !lines.length || mismatch ? (
+        <button type="button" className="ex-btn hx-cart-checkout" disabled>{readOnlyDemo ? c.cartClosed : c.next}<ArrowRight size={18} aria-hidden="true" /></button>
+      ) : <Link prefetch={false} href="/checkout" className="ex-btn hx-cart-checkout">{c.next}<ArrowRight size={18} aria-hidden="true" /></Link>)}
+      {checkoutLink && <Link prefetch={false} href="/#catalog" className="hx-cart-continue"><ArrowLeft size={17} aria-hidden="true" />{c.back}</Link>}
+      {readOnlyDemo && <p className="hx-cart-test"><ShieldCheck size={16} aria-hidden="true" />{c.test}</p>}
+    </div>
+  );
+  const basket = (edit: boolean) => <div className="hx-cart-compact">{basketItems(edit)}{basketSummary(false)}</div>;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (readOnlyDemo || pending || mismatch || !cart.length) return;
@@ -768,7 +747,7 @@ export function ExpressShop({
     </section>
   );
   const product = id && matching(id);
-  const home = view === "home" || view === "cart";
+  const home = view === "home";
   return (
     <main className="hx-root">
       {readOnlyDemo && <p role="status" className="hx-note" style={{ textAlign: "center", margin: 0, padding: "0.7rem 1rem" }}>{c.test}</p>}
@@ -880,6 +859,7 @@ export function ExpressShop({
                 {c.test}{!readOnlyDemo && <> ·{" "}
                 <Link prefetch={false} href="/admin/store/preview">{c.admin}</Link></>}
               </small>
+              <ExpressRecentlyViewed offers={source} readOnly={readOnlyDemo} />
             </section>
           ) : (
             <>
@@ -888,12 +868,29 @@ export function ExpressShop({
                   <ArrowLeft size={17} />
                   {t("catalog")}
                 </Link>
-                <small>{c.test}</small>
+                {!(readOnlyDemo && view === "cart") && <small>{c.test}</small>}
               </div>
+              {view === "cart" && (
+                <section className="hx-cart-page" aria-labelledby="hx-cart-heading">
+                  <div className="hx-cart-page-head">
+                    <h1 id="hx-cart-heading">{c.cartTitle}</h1>
+                    <span>{c.cartCount}: {boxes}</span>
+                  </div>
+                  <div className="hx-cart-layout">
+                    <section className="hx-cart-list" aria-label={c.cartItems}>
+                      <div className="hx-cart-list-head"><h2>{c.cartItems}</h2></div>
+                      {basketItems(true)}
+                    </section>
+                    <aside aria-label={c.cartSummary}>{basketSummary(true)}</aside>
+                  </div>
+                  <ExpressRecentlyViewed offers={source} readOnly={readOnlyDemo} />
+                </section>
+              )}
               {view === "detail" &&
                 (product ? (
                   <>
                     {draw(product, true)}
+                    <ExpressRecentlyViewed offers={source} currentId={product.id} readOnly={readOnlyDemo} />
                     <h2>{c.related}</h2>
                     <div className="ex-grid">
                       {offers.filter((p) => p !== product).map((p) => draw(p))}
@@ -905,6 +902,7 @@ export function ExpressShop({
               {view === "account" && (
                 <div className="ex-narrow ex-stack">
                   <h1>{t("orders")}</h1>
+                  <CartReminder cart={Object.fromEntries(cart.map(l => [l.id,l.n]))} />
                   <p>{c.info}</p>
                   {history.length ? history.map(review) : c.noorders}
                 </div>
@@ -1026,11 +1024,10 @@ export function ExpressShop({
               </div>
               <small>{c.test}</small>
               {basket(true)}
-              {!readOnlyDemo && !!lines.length && !mismatch && view !== "checkout" && (
-                <a href="/checkout" className="ex-btn">
-                  {c.next}
-                  <ArrowRight size={18} />
-                </a>
+              {view !== "checkout" && view !== "cart" && (
+                <Link prefetch={false} href="/cart" className="ex-btn" onClick={() => drawer.current?.close()}>
+                  {c.cartTitle}<ArrowRight size={18} />
+                </Link>
               )}
               {view === "checkout" && lines.length ? (
                 <button

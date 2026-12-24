@@ -28,6 +28,7 @@ import {
 import { readShopCart } from "@/lib/shop-cart";
 import { AuthFlow } from "./auth-flow";
 import { AccountPanel } from "./account-panel";
+import { CartReminder } from "./cart-reminder";
 import { OrderHistory } from "./order-history";
 import { useI18n } from "./i18n-provider";
 
@@ -324,6 +325,7 @@ function CommerceSession({
             </button>
           ))}
         </nav>
+        {approved && (view === "account" || view === "orders") && <CartReminder cart={cart} pending={locked}/>}
         {!online && (
           <p className="rb-warning" role="status">
             {t("offline")}

@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 import Link from "next/link";
 import { useI18n } from "@/components/i18n-provider";
 import { privacyCopy } from "@/lib/privacy/copy";
+import { HistoryPreference } from "@/components/recently-viewed";
+import { retentionCopy } from "@/components/customer-retention-copy";
 import { PREFERENCES_KEY, readPreferences, serializePreferences } from "@/lib/privacy/preferences";
 import { optionalPrivacyServices, type OptionalPrivacyService } from "@/lib/privacy/service-registry";
 
@@ -107,6 +109,10 @@ export function PrivacyProvider({
         <div className="rb-privacy-purpose">
           <strong>{copy.essential}</strong>
           <p>{copy.purpose}</p>
+        </div>
+        <div className="rb-privacy-purpose">
+          <strong>{retentionCopy[locale].viewed}</strong>
+          <HistoryPreference showExplanation />
         </div>
         {hasOptional && (
           <>

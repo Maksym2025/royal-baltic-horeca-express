@@ -54,6 +54,17 @@ const strings = {
   none: "Aucun produit trouvé|No products found|Keine Treffer|Ничего не найдено|لا توجد نتائج",
   empty:
     "Votre panier est vide|Your basket is empty|Ihr Warenkorb ist leer|Корзина пуста|السلة فارغة",
+  cartTitle: "Panier|Basket|Warenkorb|Корзина|السلة",
+  cartSummary: "Récapitulatif|Order summary|Bestellübersicht|Ваш заказ|ملخص الطلب",
+  cartItems: "Vos articles|Your items|Ihre Artikel|Товары в корзине|منتجاتك",
+  cartCount: "Cartons|Cases|Kartons|Ящиков|الصناديق",
+  cartWeight: "Poids total|Total weight|Gesamtgewicht|Общий вес|الوزن الكلي",
+  cartSubtotal: "Sous-total|Subtotal|Zwischensumme|Сумма товаров|المجموع الفرعي",
+  cartDelivery: "Livraison|Delivery|Lieferung|Доставка|التوصيل",
+  cartQuote: "À confirmer|To be confirmed|Noch zu bestätigen|Уточняется|يتم التأكيد لاحقاً",
+  cartEmptyHint: "Découvrez notre assortiment et choisissez vos produits.|Browse our catalogue and choose your products.|Entdecken Sie unser Sortiment und wählen Sie Ihre Produkte.|Выберите нужные товары в нашем каталоге.|تصفح الكتالوج واختر منتجاتك.",
+  cartClosedHint: "Vous pouvez consulter les produits. Les commandes en ligne ne sont pas encore ouvertes.|You can browse products. Online ordering is not open yet.|Sie können Produkte ansehen. Online-Bestellungen sind noch nicht geöffnet.|Товары можно просматривать. Онлайн-заказы пока не открыты.|يمكنك تصفح المنتجات. الطلبات عبر الإنترنت ليست متاحة بعد.",
+  cartClosed: "Commande indisponible|Ordering unavailable|Bestellung noch geschlossen|Заказы пока закрыты|الطلب غير متاح",
   next: "Passer commande|Checkout|Zur Kasse|Оформить заказ|إتمام الطلب",
   back: "Continuer mes achats|Continue shopping|Weiter einkaufen|Продолжить покупки|متابعة التسوق",
   total:

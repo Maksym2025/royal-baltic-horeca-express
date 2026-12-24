@@ -53,7 +53,7 @@ export const legalCopy = {
       cookies: {
         title: "Politique relative aux cookies",
         sections: [
-          ["Comment ce site utilise le stockage", "HoReCa Express utilise des cookies et d’autres technologies de stockage nécessaires aux fonctions demandées. Le site n’active actuellement aucun traceur facultatif de mesure d’audience ou de publicité."],
+          ["Comment ce site utilise le stockage", "HoReCa Express utilise des cookies et d’autres technologies de stockage nécessaires aux fonctions demandées. Le site n’active actuellement aucun traceur facultatif de mesure d’audience ou de publicité. Vous pouvez choisir d’enregistrer localement jusqu’à six références de produits consultés (rb-recently-viewed-v1), pour 30 jours seulement. Aucun prix ni compte ne sont enregistrés dans cet historique, qui n’est pas envoyé au serveur. Vous pouvez l’effacer et le désactiver dans les paramètres ou dans la section des produits consultés."],
           ["Cookies et stockage nécessaires"],
           ["Vos paramètres", "Les paramètres indiquent les services actifs et les choix disponibles. Votre navigateur permet aussi de vider les données du site ; cela peut vous déconnecter, réinitialiser votre langue ou vider votre panier."],
         ],
@@ -103,7 +103,7 @@ export const legalCopy = {
       cookies: {
         title: "Cookie policy",
         sections: [
-          ["How this site uses storage", "HoReCa Express uses cookies and similar storage necessary for requested features. The site does not currently run optional analytics or advertising trackers."],
+          ["How this site uses storage", "HoReCa Express uses cookies and similar storage necessary for requested features. The site does not currently run optional analytics or advertising trackers. You may choose to save up to six recently viewed product IDs locally (rb-recently-viewed-v1) for 30 days only. No prices or account details are stored in that history, which is not sent to a server. You can clear it and turn it off in settings or the recently viewed section."],
           ["Necessary cookies and storage"],
           ["Your settings", "Settings show which services are active and what choices are available. You can also clear site data in your browser; this can sign you out, reset your language or clear your basket."],
         ],
@@ -153,7 +153,7 @@ export const legalCopy = {
       cookies: {
         title: "Cookie-Richtlinie",
         sections: [
-          ["Wie diese Website Daten speichert", "HoReCa Express verwendet Cookies und ähnliche Speichertechniken, die für angeforderte Funktionen erforderlich sind. Die Website verwendet derzeit keine optionalen Analyse- oder Werbetracker."],
+          ["Wie diese Website Daten speichert", "HoReCa Express verwendet Cookies und ähnliche Speichertechniken, die für angeforderte Funktionen erforderlich sind. Die Website verwendet derzeit keine optionalen Analyse- oder Werbetracker. Sie können bis zu sechs Nummern angesehener Produkte 30 Tage lang lokal speichern (rb-recently-viewed-v1). Der Verlauf enthält keine Preise oder Kontodaten und wird nicht an einen Server übertragen. Sie können ihn in den Einstellungen oder im Bereich „Zuletzt angesehen“ löschen und deaktivieren."],
           ["Erforderliche Cookies und Speichertechniken"],
           ["Ihre Einstellungen", "Die Einstellungen zeigen aktive Dienste und verfügbare Wahlmöglichkeiten. Sie können die Website-Daten auch in Ihrem Browser löschen. Das kann Sie abmelden, Ihre Sprachwahl zurücksetzen oder den Warenkorb leeren."],
         ],
@@ -203,7 +203,7 @@ export const legalCopy = {
       cookies: {
         title: "Политика использования cookie",
         sections: [
-          ["Как сайт использует хранение данных", "HoReCa Express использует cookie и аналогичные способы хранения данных, необходимые для запрошенных функций. Сейчас сайт не запускает необязательные трекеры аналитики и рекламы."],
+          ["Как сайт использует хранение данных", "HoReCa Express использует cookie и аналогичные способы хранения данных, необходимые для запрошенных функций. Сейчас сайт не запускает необязательные трекеры аналитики и рекламы. По вашему выбору в браузере локально сохраняются идентификаторы до шести просмотренных товаров на 30 дней (rb-recently-viewed-v1). История не содержит цен и данных аккаунта и не отправляется на сервер. Её можно очистить и отключить в настройках или в разделе просмотренных товаров."],
           ["Необходимые cookie и локальное хранение"],
           ["Ваши настройки", "В настройках перечислены активные сервисы и доступные варианты. Вы также можете удалить данные сайта в браузере. Это может сбросить язык, очистить корзину или завершить сеанс входа."],
         ],
