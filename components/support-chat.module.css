@@ -9,6 +9,12 @@
   --chat-line: #dce5df;
 }
 
+/* Keep both controls reachable when Netlify injects its 64px attribution frame.
+   Reserve a 16px gap without altering the provider's badge or other hosts. */
+:global(body:has(#nl-badge-frame)) .root {
+  --chat-bottom: max(var(--chat-inset), calc(80px + env(safe-area-inset-bottom)));
+}
+
 :global([dir="rtl"]) .root {
   --chat-inline: max(var(--chat-inset), calc(12px + env(safe-area-inset-left)));
 }
