@@ -1,9 +1,10 @@
 import {rehearsal} from "@/lib/rehearsal";
-import {displayOffers} from "@/lib/server/preview-offers";
+import {displayOffers, netlifyPublicMerchandising} from "@/lib/server/preview-offers";
 import {ExpressHeader} from "@/components/express/shop";
 import { cookies } from "next/headers";
 import { I18nProvider } from "@/components/i18n-provider";
 import { MarketFooter } from "@/components/market-footer";
+import { projectAssistantCards } from "@/lib/support/catalog-projection";
 import { SupportChat } from "@/components/support-chat";
 import { AppHeader } from "@/components/app-header";
 import { storeAdminCatalogSource, storeAdminEnabled } from "@/lib/store-admin-policy";
@@ -52,6 +53,11 @@ export default async function Layout({
   const showcaseOnly = rehearsal() || isolatedShowcase(storeAdminCatalogSource(), process.env.VERCEL_ENV);
   const supportEnabled = process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0"
     && (!showcaseOnly || process.env.HORECA_PUBLIC_FAQ_ENABLED === "1");
+  const isRehearsal = rehearsal();
+  const isNetlify = netlifyShowcase();
+  const assistantCatalog = supportEnabled && process.env.HORECA_SUPPORT_CATALOG_ENABLED === "1" && (isRehearsal || isNetlify)
+    ? { cards: projectAssistantCards(await displayOffers(), isNetlify ? await netlifyPublicMerchandising() : null, isRehearsal), asOf: new Date().toISOString(), rehearsal: isRehearsal }
+    : undefined;
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body>
@@ -60,7 +66,7 @@ export default async function Layout({
             {(rehearsal() || netlifyShowcase()) ? <ExpressHeader offers={await displayOffers()} readOnlyDemo={netlifyShowcase()} /> : <AppHeader showcaseOnly={showcaseOnly} />}
             {children}
             <MarketFooter showcaseOnly={showcaseOnly} storeAdminAvailable={storeAdminEnabled()} />
-            {(rehearsal() || supportEnabled) && <SupportChat readOnly={showcaseOnly} consultEnabled={!showcaseOnly && process.env.HORECA_CONSULT_ENABLED === "1"}/>}
+            {(rehearsal() || supportEnabled) && <SupportChat catalog={assistantCatalog} readOnly={showcaseOnly} consultEnabled={!showcaseOnly && process.env.HORECA_CONSULT_ENABLED === "1"}/>}
           </PrivacyProvider>
         </I18nProvider>
       </body>

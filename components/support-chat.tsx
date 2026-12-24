@@ -8,6 +8,9 @@ import { useI18n } from "./i18n-provider";
 import {
   answerFor, classifySupportQuestion, greetingFor, quickTopics, supportCopy, supportLinks, type SupportTopic,
 } from "@/lib/support/faq";
+import { assistantCopy } from "@/lib/support/catalog-copy";
+import type { AssistantCatalog } from "@/lib/support/catalog-assistant";
+import { SupportCatalog } from "./support-catalog";
 import styles from "./support-chat.module.css";
 import { asksForManager, SupportLive, type SupportLiveControl } from "./support-live";
 
@@ -15,12 +18,15 @@ type Turn = {
   question: string;
   answer: ReturnType<typeof answerFor>;
   locale: string;
+  topic: SupportTopic;
 };
 
 const maxQuestion = 360;
 const maxTurns = 12;
 
-export function SupportChat({consultEnabled=false, readOnly=false}:{consultEnabled?:boolean; readOnly?:boolean}) {
+export function SupportChat({consultEnabled=false, readOnly=false, catalog}:{consultEnabled?:boolean; readOnly?:boolean; catalog?:AssistantCatalog}) {
+  const [mode, setMode] = useState<"faq" | "catalog">("faq");
+  const [catalogQuery, setCatalogQuery] = useState("");
   const canConsult = !readOnly && consultEnabled;
   const { locale } = useI18n();
   const pathname = usePathname();
@@ -56,7 +62,7 @@ export function SupportChat({consultEnabled=false, readOnly=false}:{consultEnabl
     if (!value) return;
     if (canConsult && !selectedTopic && asksForManager(value)) { liveControl.current?.start();setQuestion("");return; }
     const topic = selectedTopic ?? classifySupportQuestion(value, readOnly);
-    setTurns((old) => [...old, { question: value, answer: answerFor(locale, topic, readOnly), locale }].slice(-maxTurns));
+    setTurns((old) => [...old, { question: value, answer: answerFor(locale, topic, readOnly), locale, topic }].slice(-maxTurns));
     setQuestion("");
     requestAnimationFrame(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; });
   }
@@ -82,6 +88,11 @@ export function SupportChat({consultEnabled=false, readOnly=false}:{consultEnabl
             <X size={20} aria-hidden="true" />
           </button>
         </header>
+        {catalog && <nav className={styles.adviserModes} aria-label={assistantCopy(locale).adviser}>
+          <button type="button" aria-pressed={mode === "faq"} onClick={() => setMode("faq")}>{assistantCopy(locale).faq}</button>
+          <button type="button" aria-pressed={mode === "catalog"} onClick={() => {setCatalogQuery("");setMode("catalog");}}>{assistantCopy(locale).adviser}</button>
+        </nav>}
+        {catalog && mode === "catalog" ? <SupportCatalog initialQuery={catalogQuery} catalog={catalog} close={() => dialog.current?.close()} /> : <>
         <div ref={log} className={styles.log} role="log" aria-labelledby={id + "-title"}>
           <p className={styles.reply}>{greetingFor(locale, readOnly)}</p>
           {turns.map((turn, index) => (
@@ -89,6 +100,12 @@ export function SupportChat({consultEnabled=false, readOnly=false}:{consultEnabl
               <p className={styles.question} dir="auto">{turn.question}</p>
               <div className={styles.reply} dir="auto">
                 <p>{turn.answer.text}</p>
+                {catalog && turn.topic === "catalog" && <button className={styles.adviserLaunch} type="button" onClick={() => {
+                  const q = turn.question.normalize("NFKC").toLocaleLowerCase(locale);
+                  const matched = catalog.cards.filter(card => [...Object.values(card.names),card.sku].some(name => name && name.length >= 3 && q.includes(name.normalize("NFKC").toLocaleLowerCase(locale))));
+                  setCatalogQuery(matched.length === 1 ? matched[0].names[locale] : "");
+                  setMode("catalog");
+                }}>{assistantCopy(locale).adviser}</button>}
                 {turn.answer.href === supportLinks.contact
                   ? <a href={supportLinks.contact}>{turn.answer.label}</a>
                   : <Link href={turn.answer.href} prefetch={readOnly ? false : undefined} onClick={() => dialog.current?.close()}>{turn.answer.label}</Link>}
@@ -108,7 +125,8 @@ export function SupportChat({consultEnabled=false, readOnly=false}:{consultEnabl
             onChange={(event) => setQuestion(event.target.value)} />
           <button type="submit" disabled={!question.trim()}>{copy.send}</button>
         </form>
-        {canConsult && <SupportLive ref={liveControl} open={open}/>}
+        </>}
+        {canConsult && mode === "faq" && <SupportLive ref={liveControl} open={open}/>}
         <p id={id + "-private"} className={styles.note}>{copy.privateNote}</p>
       </dialog>
     </div>

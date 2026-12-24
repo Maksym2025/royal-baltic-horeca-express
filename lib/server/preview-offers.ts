@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { readNetlifyMerchandising } from "./public-catalog-projection";
-import { merchandisingOffers } from "../netlify-merchandising";
+import { merchandisingOffers, publicRows } from "../netlify-merchandising";
 import { storeAdminEnabled } from "../store-admin-policy";
 import { carton } from "../express-offers";
 import { cookies } from "next/headers";
@@ -140,10 +140,15 @@ export async function offers(all = false): Promise<Offer[]> {
   return all ? rows : rows.filter((p) => p.status !== "withdrawn");
 }
 
+// Shared request-local projection. Null means unavailable, never a live offer.
+export const netlifyPublicMerchandising = cache(async () => {
+  if (!netlifyShowcase() || !storeAdminEnabled()) return null;
+  try { return publicRows.parse(await readNetlifyMerchandising()); }
+  catch { return null; }
+});
+
 // Display-only metadata; all commerce and physical stock remain closed.
 export const displayOffers = cache(async (): Promise<Offer[]> => {
   if (!netlifyShowcase()) return offers();
-  if (!storeAdminEnabled()) return merchandisingOffers();
-  try { return merchandisingOffers(await readNetlifyMerchandising()); }
-  catch { return merchandisingOffers(); }
+  return merchandisingOffers((await netlifyPublicMerchandising()) ?? []);
 });
