@@ -3,13 +3,15 @@
 > **Срез на 24 декабря 2026 г. (CET, Берлин).** Это карта передачи проекта, а не разрешение на коммерческий запуск.  
 > Основную витрину, тестовую витрину Netlify и песочницу оплаты P5 нужно считать тремя разными контурами. Ссылки на код закреплены за SHA проверенных версий. Не хранятся пароли, токены, значения переменных окружения, персональные данные покупателей или служебные подключения.
 
+> **Актуализация 25.12.2026, около 14:21 CET.** Действующая витрина Netlify теперь опубликована с [коммитом 019d80d](https://github.com/Maksym2025/royal-baltic-horeca-express/commit/019d80dd5bee2708675de58222a10c2e2dffee7d), [деплой 6b2e6d8abadec4d8b0cec365](https://app.netlify.com/projects/royal-baltic-horeca-netlify-test/deploys/6b2e6d8abadec4d8b0cec365). Старый 3328ebe — историческая версия и точка отката. На действующем URL визуально проверены волна 60 px, обе почты, 5 социальных иконок, часы по дням, Contact, Subscribe, каталог и консультант; отдельно открыт /account/access, круглый кит и недоступные поля входа/Google. Реальные письмо, подписка, регистрация, заказы и оплата не активированы. SMTP-библиотека исключена из выпуска, исходник реальной интеграции сохранён [отдельно](https://github.com/Maksym2025/royal-baltic-horeca-express/tree/e57e7b2417b92d9821bf35023f1e739e3935b212): первая сборка d325eff6 не прошла правило minimumReleaseAge, защита не ослаблялась. [Отчёт выпуска](https://github.com/Maksym2025/royal-baltic-horeca-express/blob/019d80dd5bee2708675de58222a10c2e2dffee7d/docs/combined-candidate-20261225.md). Домен, Vercel main, БД и тариф не менялись. Netlify N сейчас на 20 коммитов впереди M; ссылки на исторические проверки 24.12 ниже оставлены закреплёнными.
+
 ## Быстрый старт
 
 | Куда идти | Ссылка и назначение |
 |---|---|
 | Основной репозиторий | [Maksym2025/royal-baltic-horeca-express](https://github.com/Maksym2025/royal-baltic-horeca-express) · [main на дату проверки](https://github.com/Maksym2025/royal-baltic-horeca-express/tree/6ce3422abc3922350fe42794719b2715bdafa90b) |
 | Действующий Vercel Production (работает технически, продажи закрыты) | [Витрина](https://royal-baltic-horeca-express.vercel.app/) · [Статус деплоя](https://vercel.com/maksym2025s-projects/royal-baltic-horeca-express/6ZNa89eGwquWkBYszDB4JkZrauJR) |
-| Тестовая витрина с актуальным редактором Netlify | [Витрина](https://royal-baltic-horeca-netlify-test.netlify.app/) · [Вход владельца](https://royal-baltic-horeca-netlify-test.netlify.app/admin/store/login) · [Корзина](https://royal-baltic-horeca-netlify-test.netlify.app/cart) · [Ветка на дату проверки](https://github.com/Maksym2025/royal-baltic-horeca-express/tree/3328ebe02215592d638744b0b41aa43dc1cff18d) |
+| Тестовая витрина с актуальным редактором Netlify | [Витрина](https://royal-baltic-horeca-netlify-test.netlify.app/) · [Вход владельца](https://royal-baltic-horeca-netlify-test.netlify.app/admin/store/login) · [Корзина](https://royal-baltic-horeca-netlify-test.netlify.app/cart) · [Текущая версия](https://github.com/Maksym2025/royal-baltic-horeca-express/tree/019d80dd5bee2708675de58222a10c2e2dffee7d) · [Customer access](https://royal-baltic-horeca-netlify-test.netlify.app/account/access) |
 | Актуальный Vercel Preview админки | [Витрина с демонстрационными товарами](https://royal-baltic-horeca-express-9yzixmh1r-maksym2025s-projects.vercel.app/) · [TailAdmin Preview](https://royal-baltic-horeca-express-9yzixmh1r-maksym2025s-projects.vercel.app/admin/store/preview) · [Исходники](https://github.com/Maksym2025/royal-baltic-horeca-express/tree/76ec9a5f0b62d6b1a3ff5cad8ba235d660dc6122). Доступ зависит от авторизации Vercel. |
 | Закрытый P5: проверенная тестовая оплата | [Приватный репозиторий](https://github.com/Maksym2025/royal-baltic-horeca-p5-private) · [Версия P5](https://github.com/Maksym2025/royal-baltic-horeca-p5-private/tree/16c428fd7d8e7d94a90c85c85fe9f69b608f7216) · [Страница Stripe Sandbox](https://royal-baltic-horeca-p5-closed.netlify.app/payment-sandbox) (доступ владельца; рабочие данные и деньги не используются). Один контрольный товар уже продан в тесте; новый заказ не создавать. |
 | Админка Vercel Production | [Путь входа](https://royal-baltic-horeca-express.vercel.app/admin/store/login) — на дату проверки показывает «Store not open». Не путать с действующим тестовым входом Netlify. |
@@ -34,7 +36,7 @@ pnpm dev
 
 ## 1. Где что лежит
 
-Обозначения: **M** — Vercel `main` (SHA `6ce3422`); **N** — тестовый Netlify `deploy/netlify-horeca-readonly` (`3328ebe`); **P5** — отдельная приватная песочница `deploy/netlify-horeca-p5-closed` (`16c428f`). N на 13 коммитов впереди M и не влит в main; P5 построен отдельно на базе N и не является обычной корзиной.
+Обозначения: **M** — Vercel `main` (SHA `6ce3422`); **N** — Netlify `deploy/netlify-horeca-readonly` (`019d80d`, проверка 25.12; `3328ebe` — исторические проверки 24.12); **P5** — отдельная приватная песочница `deploy/netlify-horeca-p5-closed` (`16c428f`). N на 20 коммитов впереди M и не влит в main; P5 построен отдельно на базе N и не является обычной корзиной.
 
 | Часть проекта | Репозиторий и путь | За что отвечает | Как проверить |
 |---|---|---|---|
