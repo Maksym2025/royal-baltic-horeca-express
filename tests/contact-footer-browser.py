@@ -44,7 +44,10 @@ with sync_playwright() as p:
     assert footer.locator('a[href="/legal"]').count()==1 and footer.locator('a[href="/terms"]').count()==1 and footer.locator('a[href="/privacy"]').count()==1
     assert footer.locator('a[href="/#catalog"]').count()==1
     assert '09:00–18:00' in footer.inner_text()
-    sub=footer.locator('form');submail=sub.get_by_label(c['mail']);subbutton=sub.get_by_role('button',name=c['subscribe']);submail.fill('demo@fiction.test');subbutton.click();expect(sub.get_by_role('status')).to_contain_text(c['invalid']);submail.fill('demo@example.com');subbutton.click();expect(sub.get_by_role('status')).to_contain_text(c['subok']);expect(submail).to_have_value('');assert sub.locator('[name]').count()==0
+    sub=footer.locator('form');submail=sub.get_by_label(c['mail']);subbutton=sub.get_by_role('button',name=c['subscribe']);
+    a=submail.bounding_box();b=subbutton.bounding_box();assert a and b and a['y']+a['height'] <= b['y']-1,(a,b);assert a['width'] >= 250,(a,b)
+    if width>780: assert abs(a['width']-b['width']) <= 1,(a,b)
+    submail.fill('demo@fiction.test');subbutton.click();expect(sub.get_by_role('status')).to_contain_text(c['invalid']);submail.fill('demo@example.com');subbutton.click();expect(sub.get_by_role('status')).to_contain_text(c['subok']);expect(submail).to_have_value('');assert sub.locator('[name]').count()==0
     footer.scroll_into_view_if_needed();page.screenshot(path=str(out/f'{loc}-{width}-footer.png'))
     # Full sections checked for horizontal overflow and photo/form separation.
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')

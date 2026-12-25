@@ -27,3 +27,5 @@ HORECA_NETLIFY_SHOWCASE=1 HORECA_PUBLIC_FAQ_ENABLED=1 HORECA_SUPPORT_CATALOG_ENA
 ## Перед новым выпуском
 
 Обязательно согласовать branch/хост и публикацию, не удалять guard автоматически. Проверить реальные read-only данные каталога и Root Admin с авторизованным владельцем; отдельно согласовать настоящую customer БД, SMTP, Google OAuth и verified callback/roles; живые контактные и subscription POST не реализованы и требуют отдельного согласия/антиспама/политики. Не использовать рабочие базы, credentials или данные клиентов для этой проверки. Реальные продажи требуют отдельного checkout/end-to-end admin acceptance и денежных настроек Stripe; эта ветка не включает оплату.
+
+Дополнение CSS: подписка приведена к вертикальному референсу владельца — email в полную ширину, кнопка ниже; mobile сохраняет безопасный горизонтальный отступ от плавающего живчата. После этой правки полная Netlify сборка и 3/3 desktop/mobile/RTL browser regression повторно PASS; дополнительно измерен видимый email placeholder во всех 5 языках на desktop и RU mobile (6/6 PASS). Визуально проверены чистые скриншоты footer desktop/mobile. Никакая логика, API или хостинг не изменены.
