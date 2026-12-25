@@ -46,6 +46,7 @@ export function MarketFooter({ showcaseOnly = false, storeAdminAvailable = false
           {!showcaseOnly && <><Link href="/account">{t("account")}</Link><Link href="/admin/login">{t("admin")}</Link></>}
           {storeAdminAvailable && <Link href={storeAdminLogin} prefetch={false}>{storeAdminLabel[locale]}</Link>}
           <a href="mailto:sale@royal-baltic.com">sale@royal-baltic.com</a>
+          <a href="mailto:b2b@royal-baltic.eu">b2b@royal-baltic.eu</a>
         </nav>
       </section>
     </div>

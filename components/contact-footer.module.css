@@ -32,8 +32,8 @@
 .contactForm .directContact { color: #d7efff; text-decoration: underline; text-underline-offset: .16em; min-height: 32px; display: inline-flex; align-items: center; font-size: 13px; }
 
 /* Compact three-column footer: existing artwork + icons, hours, subscription. */
-:global(.market-footer).footer { margin-top: 48px; background: linear-gradient(180deg,#d9edfa 0%,#b0d1e4 54%,#91b6ce 100%); }
-:global(.market-footer).footer > svg { height: 45px; }
+:global(.market-footer).footer { margin-top: 65px; background: linear-gradient(180deg,#d9edfa 0%,#b0d1e4 54%,#91b6ce 100%); }
+:global(.market-footer).footer > svg { height: 60px; color: #d9edfa; }
 :global(.market-footer).footer > div.footerColumns { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1fr) minmax(0,1.25fr); align-items: start; gap: clamp(24px, 5vw, 72px); max-width: 1280px; padding: 18px 28px 20px; }
 .footerBrand, .footerHours, .footerSub { min-width: 0; display: grid; align-content: start; gap: 7px; }
 .footerBrand .brandArt { display: block; width: min(185px,100%); height: auto; mix-blend-mode: multiply; margin: -10px 0 0; }

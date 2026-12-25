@@ -37,6 +37,8 @@ with sync_playwright() as p:
     assert form.locator('[name]').count()==0
     footer=page.locator('footer.market-footer');expect(footer).to_be_visible();actual=footer.locator('a[target="_blank"]').evaluate_all('(links)=>links.map(a=>a.href)');assert actual==links;assert footer.locator('a[target="_blank"]').evaluate_all('(links)=>links.every(a=>a.getBoundingClientRect().width>=44 && a.getBoundingClientRect().height>=44 && a.getAttribute("aria-label") && !a.innerText.trim() || a.getAttribute("aria-label")==="Facebook")')
     for link in footer.locator('a[target="_blank"]').all(): assert link.get_attribute('aria-label') and link.bounding_box()['width']>=44
+    assert footer.locator('a[href="mailto:sale@royal-baltic.com"]').count()==1 and footer.locator('a[href="mailto:b2b@royal-baltic.eu"]').count()==1
+    wave=footer.locator(':scope > svg');assert wave.is_visible() and wave.bounding_box()['height']>=60 and wave.locator('path').count()==1
     assert footer.locator('dl dt').count()==5 and footer.locator('dl dd').all_text_contents()==['09:00–18:00']*5
     assert footer.locator('.rb-footer-legal a[href="/legal"]').count()==1 and footer.locator('.rb-footer-legal a[href="/terms"]').count()==1 and footer.locator('.rb-footer-legal a[href="/privacy"]').count()==1
     sub=footer.locator('form');submail=sub.get_by_label(c['mail']);subbutton=sub.get_by_role('button',name=c['subscribe']);submail.fill('customer@example.org');subbutton.click();assert page.evaluate('window.__mailDrafts.length')==1

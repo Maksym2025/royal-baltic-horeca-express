@@ -37,7 +37,7 @@ export function customerMailSettings(env: Env) {
 export type CustomerAccessMode = "closed" | "preview" | "connected";
 export function customerAccessPolicy(env: Env = process.env) {
   const closed = { mode: "closed" as CustomerAccessMode, email: false, google: false, origin: null };
-  if (env.HORECA_CUSTOMER_ACCESS_PREVIEW === "1") {
+  if ((env === process.env && process.env.HORECA_CUSTOMER_ACCESS_PREVIEW === "1") || env.HORECA_CUSTOMER_ACCESS_PREVIEW === "1") {
     return { ...closed, mode: "preview" as const };
   }
   if (customerPreviewBoundary(env) || env.HORECA_CUSTOMER_ACCESS_ENABLED !== "1") return closed;
