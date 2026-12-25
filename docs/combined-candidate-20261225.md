@@ -1,0 +1,29 @@
+# HoReCa Express — объединённый исходный кандидат 25.12.2026
+
+**Не опубликован.** Новая ветка `feat/horeca-contact-customer-assistant-20261225`, не release/PR/main merge. Объединены точные исходные ревизии без перезаписи:
+
+- сохранённый живчат: `e4d2dde9cc2228ad2f3501cd79b885b630407ce7` — [support-chat.md](support-chat.md);
+- контактная секция + подвал: `daf98c71e7d5fa9ce9755b10748d4f9e6c5d9f2c` — [contact-footer.md](contact-footer.md);
+- клиентский вход/регистрация: remote source `e5eff581787abd96f0770574dd1f05b48e676f68`, exact local commit `a2edd2619f860b64a43f333f2659c619d39c0bd9`, tree `cd1f142b78d3abd9e3120964a85f2f9e85f460dd` — [customer-access-candidate.md](customer-access-candidate.md).
+
+Контакт/подвал сохранены как база; выборочно применён ровно один customer commit. Конфликты только `netlify.toml` и `vercel.json`: сохранены guard checks всех четырёх candidate branches. `app/layout.tsx` и header изменения совместились автоматически, сохранён предыдущий FAQ/подбор. В `main` и текущий Netlify `deploy/netlify-horeca-readonly` ничего не отправлено. Ветка имеет `[skip ci] [skip netlify]`, собственного hosted Preview нет.
+
+## Как посмотреть локально (без секретов, оплачиваемых сервисов и реальных данных)
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+HORECA_NETLIFY_SHOWCASE=1 HORECA_PUBLIC_FAQ_ENABLED=1 HORECA_SUPPORT_CATALOG_ENABLED=1 HORECA_CUSTOMER_ACCESS_PREVIEW=1 npm run build
+HORECA_NETLIFY_SHOWCASE=1 HORECA_PUBLIC_FAQ_ENABLED=1 HORECA_SUPPORT_CATALOG_ENABLED=1 HORECA_CUSTOMER_ACCESS_PREVIEW=1 npm run start -- --hostname 127.0.0.1 --port 4187
+```
+
+Флаг Netlify применяется **при сборке и запуске**, т.к. компилируется Next.js. Пустое окружение без real credentials. Главная: прежний магазин + новый контакт с фото (внизу) + footer; header → B2B customer `/account/access` (только preview, поля disabled); кнопка FAQ/подбор, пустая проекция показывает неизвестное, без фиктивного склада. Без `HORECA_CUSTOMER_ACCESS_PREVIEW=1` новый customer link и route закрыты, даже `HORECA_CUSTOMER_ACCESS_ENABLED=1` не открывает реальные auth endpoints в Netlify. Контакт и Subscribe — исключительно локальная проверка демонстрационных данных без отправки и storage. Обычная корзина/checkout, real login/signup/Google, SMS, CRM, почта, заказы и оплата остаются закрыты или неизменены. Owner Root Admin — прежний отдельный маршрут.
+
+## Проверки объединённого исходника
+
+25.12.2026: 80/80 сфокусированных Node-тестов (51 прямых каталожных/FAQ/footer/изоляции/retention, 4 projection, 12 customer Better Auth синтетических, 3 merchandising, 9 Root Admin policy, 1 Root Admin recovery), Next.js full build + TypeScript PASS; targeted ESLint 0 errors, 1 прежний warning относительной навигации `window.location.href` в shop. Root recovery тест использует CJS harness для штатного `next/headers` модуля; первое ESM harness разрешение этого bare specifier не работало, повторный CJS exact test PASS; source не менялся. Browser на той же объединённой Netlify compile-time сборке: 3/3 desktop FR/mobile RU/mobile AR для footer/contact, 5/5 FR/RU/AR/EN/DE customer forms, 13/13 read-only HTTP checks, отдельно 2/2 stacked cross-flow browser checks и 10/10 default-off HTTP boundary checks. Ни одного внешнего запроса, реальной записи, POST из браузера, JS-ошибки; проверены фактические изображения, локальная clipboard/FAQ сохранена из прошлой ревизии, текущий Netlify fallback отказывает неподтверждённому складу, фиктивная price/stock не появляется. Все screenshot проверки локальные; реальный хост, база, почта и Google provider не трогались.
+
+Повторяемые тесты: `tests/contact-footer-browser.py` (порт 4181), `tests/customer-access-browser.py` (порт 4187), `tests/combined-candidate-browser.py` (4187 с preview, 4188 без preview даже при `HORECA_CUSTOMER_ACCESS_ENABLED=1`). Запустить в одной локальной network namespace с указанными портами, Python Playwright, Chromium и `HORECA_CHROMIUM_PATH`; screenshots и JSON сохраняются в gitignored `outputs/*-qa`. Никаких реальных данных.
+
+## Перед новым выпуском
+
+Обязательно согласовать branch/хост и публикацию, не удалять guard автоматически. Проверить реальные read-only данные каталога и Root Admin с авторизованным владельцем; отдельно согласовать настоящую customer БД, SMTP, Google OAuth и verified callback/roles; живые контактные и subscription POST не реализованы и требуют отдельного согласия/антиспама/политики. Не использовать рабочие базы, credentials или данные клиентов для этой проверки. Реальные продажи требуют отдельного checkout/end-to-end admin acceptance и денежных настроек Stripe; эта ветка не включает оплату.

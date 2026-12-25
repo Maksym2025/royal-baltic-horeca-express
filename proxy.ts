@@ -1,9 +1,17 @@
 import { rehearsal } from "./lib/rehearsal";
+import { customerPreviewRoute } from "./lib/customer-access-policy";
 import { NextResponse, type NextRequest } from "next/server";
 import { storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled, storeAdminRecoveryAllowed } from "./lib/store-admin-policy";
 import { isolatedShowcase, isolatedStorefrontRoute, netlifyShowcase } from "./lib/isolated-storefront";
 
 export function proxy(request: NextRequest) {
+  // A separate read-only candidate page, not another commerce/auth route.
+  if (customerPreviewRoute(request.nextUrl.pathname, request.method)) {
+    const response = NextResponse.next();
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
   if (rehearsal()) {
     const path = request.nextUrl.pathname;
     const read = ["GET", "HEAD"].includes(request.method);

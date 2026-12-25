@@ -9,6 +9,8 @@ import { SupportChat } from "@/components/support-chat";
 import { AppHeader } from "@/components/app-header";
 import { storeAdminCatalogSource, storeAdminEnabled } from "@/lib/store-admin-policy";
 import { isolatedShowcase, netlifyShowcase } from "@/lib/isolated-storefront";
+import { customerAccessPolicy } from "@/lib/customer-access-policy";
+import { customerAccessPath } from "@/lib/customer-access-contract";
 import { isLocale } from "@/lib/i18n/dictionaries";
 import { siteTitle, pwaName, siteDescription, openGraphLocale } from "@/lib/site-brand";
 import { PrivacyProvider } from "@/components/privacy/privacy-provider";
@@ -55,6 +57,7 @@ export default async function Layout({
     && (!showcaseOnly || process.env.HORECA_PUBLIC_FAQ_ENABLED === "1");
   const isRehearsal = rehearsal();
   const isNetlify = netlifyShowcase();
+  const customerAccessHref = customerAccessPolicy().mode !== "closed" ? customerAccessPath : undefined;
   const assistantCatalog = supportEnabled && process.env.HORECA_SUPPORT_CATALOG_ENABLED === "1" && (isRehearsal || isNetlify)
     ? { cards: projectAssistantCards(await displayOffers(), isNetlify ? await netlifyPublicMerchandising() : null, isRehearsal), asOf: new Date().toISOString(), rehearsal: isRehearsal }
     : undefined;
@@ -63,7 +66,7 @@ export default async function Layout({
       <body>
         <I18nProvider initialLocale={locale}>
           <PrivacyProvider>
-            {(rehearsal() || netlifyShowcase()) ? <ExpressHeader offers={await displayOffers()} readOnlyDemo={netlifyShowcase()} /> : <AppHeader showcaseOnly={showcaseOnly} />}
+            {(rehearsal() || netlifyShowcase()) ? <ExpressHeader offers={await displayOffers()} readOnlyDemo={netlifyShowcase()} customerAccessHref={customerAccessHref} /> : <AppHeader showcaseOnly={showcaseOnly} customerAccessHref={customerAccessHref} />}
             {children}
             <MarketFooter showcaseOnly={showcaseOnly} storeAdminAvailable={storeAdminEnabled()} />
             {(rehearsal() || supportEnabled) && <SupportChat catalog={assistantCatalog} readOnly={showcaseOnly} consultEnabled={!showcaseOnly && process.env.HORECA_CONSULT_ENABLED === "1"}/>}

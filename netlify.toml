@@ -1,6 +1,6 @@
 [build]
   # Source-only candidate; never run hosted builds from this branch.
-  ignore = 'case "$BRANCH" in feat/horeca-catalog-assistant-20261225|feat/horeca-contact-footer-20261225) exit 0 ;; *) exit 1 ;; esac'
+  ignore = 'case "$BRANCH" in feat/horeca-catalog-assistant-20261225|feat/horeca-contact-footer-20261225|feat/horeca-customer-access-20261225|feat/horeca-contact-customer-assistant-20261225) exit 0 ;; *) exit 1 ;; esac'
   # The catalog credential is for Functions at runtime, never the compiler.
   # Drop only generated compiler caches so cached environment values are not retained.
   command = "node -e \"for(const p of ['.next/cache','.netlify/.next/cache']) require('node:fs').rmSync(p,{recursive:true,force:true})\" && env -u HORECA_CATALOG_NETLIFY_PASSWORD -u HORECA_CATALOG_DATABASE_URL -u HORECA_STORE_ROOT_ID -u HORECA_STORE_ROOT_EMAIL -u HORECA_STORE_ADMIN_PUBLISHABLE_KEY -u HORECA_NETLIFY_ADMIN_ENABLED -u HORECA_NETLIFY_ADMIN_PASSWORD_ONLY npm run build"

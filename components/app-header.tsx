@@ -11,8 +11,9 @@ import {useSession} from "@/lib/auth-client";
 import {readShopCart} from "@/lib/shop-cart";
 import {kilograms} from "@/lib/cart-math";
 import type {LiveProduct} from "@/lib/live-api";
+import customerAccessStyles from "./customer-access.module.css";
 const copy={ru:{categories:"Категории",search:"Поиск рыбы и морепродуктов…",account:"B2B-кабинет",boxes:"ящ.",kg:"кг"},fr:{categories:"Catégories",search:"Rechercher un poisson ou un fruit de mer…",account:"Espace B2B",boxes:"colis",kg:"kg"},de:{categories:"Kategorien",search:"Fisch oder Meeresfrüchte suchen…",account:"B2B-Konto",boxes:"Kt.",kg:"kg"},en:{categories:"Categories",search:"Find fish or seafood…",account:"B2B account",boxes:"ctn",kg:"kg"},ar:{categories:"الفئات",search:"البحث عن سمك أو تقطيع…",account:"حساب الأعمال",boxes:"صناديق",kg:"كغ"}};
-export function AppHeader({showcaseOnly=false}:{showcaseOnly?:boolean}){
+export function AppHeader({showcaseOnly=false,customerAccessHref}:{showcaseOnly?:boolean;customerAccessHref?:string}){
  const showcase = usePathname() === "/";
  const {locale,setLocale,t}=useI18n();const c=copy[locale];const {data:session}=useSession();const [products,setProducts]=useState<LiveProduct[]>([]);const [totals,setTotals]=useState({boxes:0,kg:0,net:0});
  useEffect(()=>{let active=true;fetch('/api/catalog').then(r=>r.ok?r.json():[]).then(p=>{if(active)setProducts(p)}).catch(()=>{});return()=>{active=false}},[]);
@@ -22,7 +23,8 @@ export function AppHeader({showcaseOnly=false}:{showcaseOnly?:boolean}){
  <details className="rb-header-categories"><summary><LayoutGrid size={17} aria-hidden="true"/><span>{c.categories}</span><ChevronDown size={15} aria-hidden="true"/></summary><nav aria-label={c.categories}><Link href="/#catalog" onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}>{t('all')}</Link>{catalogCollections.map(category=><Link key={category} href={'/?category='+category+'#catalog'} onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}>{catalogCollectionLabels[locale][category]}</Link>)}</nav></details>
  <form action="/#catalog" method="get" className="rb-header-search" role="search"><button type="submit" aria-label={t('search')}><Search size={18} aria-hidden="true"/></button><input name="q" aria-label={t('search')} placeholder={c.search}/></form>
  <div className="rb-header-locale"><Languages size={17} aria-hidden="true"/><label><span className="sr-only">{t('language')}</span><select value={locale} onChange={e=>{if(isLocale(e.target.value))setLocale(e.target.value)}}>{locales.map(l=><option key={l} value={l} title={languageNames[l]}>{l.toUpperCase()}</option>)}</select></label><span>· € EUR</span></div>
- {!showcaseOnly && <Link href="/account" className="rb-header-account" aria-label={c.account}><UserRound size={21} aria-hidden="true"/><span>{c.account}</span></Link>}
+ {customerAccessHref && <Link prefetch={false} href={customerAccessHref} className={`rb-header-account ${customerAccessStyles.headerLink}`} aria-label={c.account} title={c.account}><UserRound size={21} aria-hidden="true"/><span>{c.account}</span></Link>}
+ {!showcaseOnly && !customerAccessHref && <Link href="/account" className="rb-header-account" aria-label={c.account}><UserRound size={21} aria-hidden="true"/><span>{c.account}</span></Link>}
  {!showcaseOnly && <Link href="/cart" className="rb-header-cart" aria-label={t('cart')}><ShoppingCart size={23} aria-hidden="true"/><span><small>{totals.boxes} {c.boxes} · {Number(totals.kg.toFixed(2))} {c.kg}</small><strong>{new Intl.NumberFormat(locale,{style:'currency',currency:'EUR'}).format(totals.net/100)}</strong></span></Link>}
  </header>;
 }
