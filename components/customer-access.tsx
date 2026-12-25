@@ -79,9 +79,9 @@ export function CustomerAccess({ preview, emailEnabled, googleEnabled, oauthErro
     <div className={styles.shade} aria-hidden="true"/>
     <section className={styles.card}>
       <header className={styles.intro}>
-        <Image className={styles.brand} src="/images/customer-whale.webp" alt="Royal Baltic" width={122} height={70} priority />
+        <Image className={styles.brand} src="/images/customer-whale.webp" alt="Royal Baltic" width={96} height={96} priority />
         <p className={styles.kicker}>{c.subtitle}</p>
-        <h1 id={`${id}-heading`}>{c.title}</h1>
+        <h1 id={`${id}-heading`}>{signup ? c.signUp : c.signIn}</h1>
       </header>
       <div role="group" aria-label={c.switchModes} className={styles.modes}>
         <button type="button" disabled={!!busy} aria-pressed={!signup} onClick={() => changeMode(false)}>{c.signIn}</button>
@@ -131,7 +131,7 @@ export function CustomerAccess({ preview, emailEnabled, googleEnabled, oauthErro
       <p className={styles.switch}>{signup ? c.haveAccount : c.newHere}{" "}
         <button type="button" disabled={!!busy} onClick={() => changeMode(!signup)}>{signup ? c.signIn : c.signUp}</button>
       </p>
-      <p className={styles.review}><ShieldCheck size={17} aria-hidden="true" />{c.review}</p>
+      {signup && <p className={styles.review}><ShieldCheck size={17} aria-hidden="true" />{c.review}</p>}
       <footer className={styles.links}>
         <Link prefetch={false} href="/#catalog">{c.back}</Link>
         <Link prefetch={false} href="/privacy">{c.privacy}</Link>

@@ -5,7 +5,7 @@ const strings = {
   farm: "Aquaculture|Aquaculture|Aquakultur|Аквакультура|استزراع",
   days: "jours de conservation|days shelf life|Tage haltbar|дн. хранения|أيام الصلاحية",
   allergens: "Allergènes|Allergens|Allergene|Аллергены|مسببات الحساسية",
-  test: "Boutique test · Aucune vente réelle|Test store · No real sales|Testshop · Kein Verkauf|Тестовый магазин · Без продаж|متجر تجريبي · لا بيع فعلي",
+  test: "Catalogue · Commandes en ligne indisponibles|Catalog · Online ordering unavailable|Katalog · Online-Bestellung noch nicht verfügbar|Каталог · Онлайн-заказы пока недоступны|الكتالوج · الطلب عبر الإنترنت غير متاح",
   hero: "De la mer à votre cuisine|From sea to kitchen|Vom Meer in Ihre Küche|Из моря на вашу кухню|من البحر إلى مطبخك",
   sub: "Poissons et fruits de mer pour les professionnels de la restauration.|Fish and seafood for professional kitchens.|Fisch und Meeresfrüchte für die Gastronomie.|Рыба и морепродукты для профессиональной кухни.|أسماك ومأكولات بحرية للمطابخ المحترفة.",
   go: "Voir le catalogue|Browse products|Zum Sortiment|В каталог|عرض المنتجات",
@@ -72,20 +72,20 @@ const strings = {
   delivery:
     "Transport à confirmer avant paiement|Delivery quoted before payment|Lieferkosten vor Zahlung bestätigen|Доставка согласуется до оплаты|تأكيد التوصيل قبل الدفع",
   submit:
-    "Confirmer la commande test|Confirm test order|Testbestellung bestätigen|Подтвердить тестовый заказ|تأكيد الطلب التجريبي",
+    "Enregistrer la demande locale|Save local request|Lokale Anfrage speichern|Сохранить заявку на устройстве|حفظ الطلب على الجهاز",
   invoice:
     "Virement sur facture pro forma|Prepay by pro forma invoice|Vorkasse per Proformarechnung|Предоплата по счёту|دفع مسبق بالفاتورة",
   decline:
-    "Simuler un refus de carte|Simulate card decline|Kartenablehnung simulieren|Проверить отказ карты|محاكاة رفض البطاقة",
+    "Paiement par carte indisponible|Card payment unavailable|Kartenzahlung nicht verfügbar|Оплата картой недоступна|الدفع بالبطاقة غير متاح",
   refused:
     "Carte refusée. Aucun débit. Choisissez le virement.|Card declined. No charge. Choose transfer.|Karte abgelehnt. Keine Belastung. Überweisung wählen.|Платёж отклонён. Списаний нет. Выберите перевод.|رُفضت البطاقة. اختر التحويل.",
   changed:
     "Prix ou stock modifié. Vérifiez le panier.|Price or stock changed. Review basket.|Preis oder Bestand geändert. Warenkorb prüfen.|Изменились цена или остаток. Проверьте корзину.|تغير السعر أو المخزون. راجع السلة.",
   fail: "Échec. Réessayez.|Failed. Try again.|Fehler. Erneut versuchen.|Ошибка. Попробуйте ещё раз.|حاول مجددا.",
-  done: "Commande test enregistrée|Test order recorded|Testbestellung erfasst|Тестовый заказ создан|تم تسجيل الطلب التجريبي",
+  done: "Demande locale enregistrée · aucun achat|Local request saved · no purchase|Lokale Anfrage gespeichert · kein Kauf|Заявка на устройстве сохранена · без покупки|تم حفظ الطلب على الجهاز · لا شراء",
   unpaid:
     "Non payée · Aucune expédition|Unpaid · No dispatch|Unbezahlt · Kein Versand|Не оплачен · Без отгрузки|غير مدفوع · دون شحن",
-  info: "Utilisez des données fictives. Historique sur cet appareil uniquement.|Use fictional details. History on this device only.|Nur Testdaten verwenden. Verlauf nur auf diesem Gerät.|Используйте вымышленные данные. История только на этом устройстве.|استخدم بيانات وهمية. السجل على هذا الجهاز فقط.",
+  info: "Ne saisissez pas de données personnelles. Historique sur cet appareil uniquement.|Do not enter personal information. History stays on this device.|Keine persönlichen Daten eingeben. Verlauf nur auf diesem Gerät.|Не вводите личные данные. История только на этом устройстве.|لا تدخل بيانات شخصية. السجل على هذا الجهاز فقط.",
   company: "Établissement|Business|Betrieb|Компания|الشركة",
   address:
     "Rue, code postal et ville|Street, postcode and city|Straße, PLZ und Ort|Улица, индекс и город|الشارع والرمز والمدينة",

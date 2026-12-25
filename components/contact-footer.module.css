@@ -25,44 +25,47 @@
 .contactForm button:hover, .subscribeForm button:hover { background: #095552; }
 .contactForm button:focus-visible, .subscribeForm button:focus-visible { outline: 3px solid #f1d18b; }
 .contactForm :focus-visible, .subscribeForm :focus-visible { outline: 2px solid #2bb6ae; outline-offset: 3px; }
-.contactForm .demoNote, .subscribeForm .demoNote { font-size: 12px; padding: 9px 10px; border-radius: 6px; line-height: 1.45; }
-.contactForm .demoNote { background: #0d253ca0; border: 1px solid #ffffff45; color: #f0f7fb; }
+.contactForm .formNote, .subscribeForm .formNote { font-size: 12px; padding: 9px 10px; border-radius: 6px; line-height: 1.45; }
+.contactForm .formNote { background: none; border: 0; padding: 0; color: #f0f7fb; }
 .contactForm .result, .subscribeForm .result { border-radius: 6px; padding: 9px 10px; font-size: 13px; line-height: 1.45; color: #173a53; background: #f3f5ef; }
 .contactForm .result[data-result="email"], .contactForm .result[data-result="content"], .subscribeForm .result[data-result="email"] { color: #7b3014; background: #fff1df; }
 .contactForm .directContact { color: #d7efff; text-decoration: underline; text-underline-offset: .16em; min-height: 32px; display: inline-flex; align-items: center; font-size: 13px; }
 
-/* Preserve the existing marine artwork and navy/blue brand palette; realigned columns. */
-:global(.market-footer).footer { background: linear-gradient(180deg,#d9edfa 0%,#b0d1e4 54%,#91b6ce 100%); }
-:global(.market-footer).footer > div.footerColumns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr); align-items: start; gap: clamp(22px, 4vw, 56px); max-width: 1320px; padding: 32px 28px 42px; }
-.footerBrand, .footerHours, .footerSub { min-width: 0; display: grid; align-content: start; gap: 14px; }
-.footerBrand .brandArt { display: block; width: min(300px,100%); height: auto; mix-blend-mode: multiply; margin-top: -28px; }
-.footerBrand h3, .footerHours h3, .footerSub h3 { font-size: 19px; font-weight: 750; line-height: 1.25; margin: 0; color: #102e50; }
-:global(.market-footer) .footerBrand .socials { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; margin: 0; }
-.socials > a, .socials > span { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid #24577655; border-radius: 7px; min-height: 44px; color: #102e50; font-size: 13px; font-weight: 640; text-decoration: none; background: #f4fbff55; }
-.socials > a:hover { background: white; text-decoration: underline; }
-.socials > a:focus-visible { outline: 3px solid #0c716d; outline-offset: 3px; }
-.socials > span { border-style: dashed; background: #d8e6e9a0; color: #425b6b; }
-.socials > span small { font-size: 10px; display: block; line-height: 1.3; }
+/* Compact three-column footer: existing artwork + icons, hours, subscription. */
+:global(.market-footer).footer { margin-top: 48px; background: linear-gradient(180deg,#d9edfa 0%,#b0d1e4 54%,#91b6ce 100%); }
+:global(.market-footer).footer > svg { height: 45px; }
+:global(.market-footer).footer > div.footerColumns { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1fr) minmax(0,1.25fr); align-items: start; gap: clamp(24px, 5vw, 72px); max-width: 1280px; padding: 18px 28px 20px; }
+.footerBrand, .footerHours, .footerSub { min-width: 0; display: grid; align-content: start; gap: 7px; }
+.footerBrand .brandArt { display: block; width: min(185px,100%); height: auto; mix-blend-mode: multiply; margin: -10px 0 0; }
+.footerBrand h3, .footerHours h3, .footerSub h3 { font-size: 15px; font-weight: 740; line-height: 1.3; margin: 0; color: #102e50; }
+:global(.market-footer) .footerBrand .socials { display: flex; flex-direction: row; flex-wrap: wrap; gap: 2px; margin: 0; }
+.socials > a, .socials > span { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; color: #102e50; text-decoration: none; }
+.socials > a:hover { background: #e8f4fa; }
+.socials > a:focus-visible { outline: 2px solid #0c716d; outline-offset: 1px; }
+.socials > span { color: #5a7688; }
 .socials svg { flex: 0 0 auto; }
-.footerHours { text-align: center; justify-items: center; padding-top: 20px; }
-.footerHours .hoursLine { margin: 0; color: #102e50; font-size: 17px; line-height: 1.45; }
-.footerHours .hoursLine strong { font-size: clamp(22px, 2.5vw, 28px); font-weight: 780; display: block; margin-top: 2px; }
-.footerHours .hoursIcon { color: #0c716d; }
-:global(.market-footer) .footerHours p, :global(.market-footer) .footerSub p { margin: 0; max-width: none; color: #183c54; font-size: 14px; }
-.footerSub { padding-top: 20px; gap: 6px; }
-.footerSub .brandTitle { margin: 0; font-size: 23px; letter-spacing: 0; font-family: inherit; font-weight: 750; color: #102e50; }
-.footerSub .brandTitle small { margin-top: 4px; font-size: 11px; color: #245776; }
-:global(.market-footer) .footerSub .footerNavigation { display: flex; flex-direction: row; flex-wrap: wrap; margin: 9px 0 16px; gap: 5px 15px; }
-.footerNavigation a { min-height: 38px; display: inline-flex; align-items: center; color: #102e50; font-size: 13px; font-weight: 630; text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere; }
-.subscribeForm { display: grid; gap: 9px; }
-.subscribeForm .subscribeRow { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
-.subscribeForm .subscribeRow input { width: 100%; flex: 0 0 auto; }
+.facebookMark { font: 800 24px/1 Arial,sans-serif; }
+.footerHours { padding-top: 4px; }
+.footerHours dl { display:grid; gap:4px; margin:0; max-width:280px; color:#183c54; font-size:13px; }
+.footerHours dl > div { display:grid; grid-template-columns:minmax(0,1fr) max-content; gap:12px; align-items:baseline; }
+.footerHours dt,.footerHours dd { margin:0; }
+.footerHours dd { font-variant-numeric:tabular-nums; }
+:global(.market-footer) .footerSub p { margin: 0; max-width: none; color: #183c54; font-size: 12px; }
+.footerSub { padding-top: 4px; gap: 5px; }
+:global(.market-footer) .footerSub .footerNavigation { display: flex; flex-direction: row; flex-wrap: wrap; margin: 4px 0 0; gap: 1px 14px; }
+.footerNavigation a { min-height: 30px; display: inline-flex; align-items: center; color: #102e50; font-size: 12px; font-weight: 630; text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere; }
+.subscribeForm { display: grid; gap: 6px; }
+.subscribeForm .subscribeRow { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
+.subscribeForm .subscribeRow > input { width: 100%; flex: 0 0 auto; }
+.subscribeForm .consent { display:flex; text-align:start; align-items:flex-start; gap:8px; font-size:12px; line-height:1.35; color:#183c54; }
+.subscribeForm .consent input { accent-color:#0c716d; width:18px; height:18px; min-height:18px; flex:none; margin:0; padding:0; }
 .subscribeForm .subscribeRow button { width: 100%; flex: 0 0 auto; white-space: normal; }
-.subscribeForm .demoNote { background: #e4f0f6; color: #23475c; border: 1px solid #98becf; }
-:global(.market-footer).footer > div.footerBottom { max-width: none; background: #102e50; color: #f4fbff; padding: 17px max(24px,calc((100vw - 1264px)/2)) 22px; display: grid; gap: 8px; }
-:global(.market-footer) .footerBottom nav { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
-:global(.market-footer) .footerBottom nav :is(a,button) { color: #edf5f9; text-shadow: none; }
-:global(.market-footer) .footerBottom p { color: #d4e5ee; margin: 0; font-size: 13px; }
+.subscribeForm .formNote { padding:0; color:#23475c; border:0; background:none; font-size:11px; }
+.formNote a { text-decoration: underline; text-underline-offset: .15em; }
+:global(.market-footer).footer > div.footerBottom { max-width: none; background: #102e50; color: #f4fbff; padding: 8px max(24px,calc((100vw - 1224px)/2)) 11px; display: grid; gap: 2px; }
+:global(.market-footer) .footerBottom nav { display: flex; flex-direction: row; flex-wrap: wrap; gap: 2px 17px; margin: 0; }
+:global(.market-footer) .footerBottom nav :is(a,button) { color: #edf5f9; text-shadow: none; font-size:12px; }
+:global(.market-footer) .footerBottom p { color: #d4e5ee; margin: 0; font-size: 12px; }
 
 /* Image and form never overlap on small screens; keep photo in its own full-width region. */
 @media (max-width: 780px) {
@@ -74,10 +77,11 @@
   .contactForm fieldset > button { width: calc(100% - 58px); justify-self: start; }
   .subscribeForm .subscribeRow button { width: calc(100% - 58px); align-self: start; }
   .contactForm { padding: 24px 20px 30px; width: 100%; max-width: 560px; margin-inline: auto; }
-  :global(.market-footer).footer > div.footerColumns { grid-template-columns: 1fr; gap: 28px; padding: 20px 20px 36px; }
-  .footerBrand .brandArt { margin-top: 0; margin-inline: auto; width: min(185px,100%); }
+  :global(.market-footer).footer > div.footerColumns { grid-template-columns: 1fr; gap: 18px; padding: 15px 20px 22px; }
+  .footerBrand .brandArt { margin-top: 0; margin-inline: auto; width: min(135px,100%); }
   .footerBrand h3 { text-align: center; }
   :global(.market-footer) .footerBrand .socials { justify-content: center; }
   .footerHours, .footerSub { padding-top: 0; }
+  .footerHours dl { max-width:none; }
   :global(.market-footer).footer > div.footerBottom { padding-inline: 20px; }
 }

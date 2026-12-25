@@ -1,12 +1,18 @@
-/** Local-only demo validation. There is deliberately no submit route or transport. */
-export function isFictionalEmail(value: string) {
-  const normalized = value.trim().toLowerCase();
-  if (normalized.length > 160 || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(normalized)) return false;
-  const domain = normalized.slice(normalized.lastIndexOf('@') + 1);
-  return ['example.com','example.net','example.org'].includes(domain) || domain.endsWith('.example') || domain.endsWith('.invalid');
+/** User-initiated mail drafts only. Never send or store information on the website. */
+export const salesEmail = 'sale@royal-baltic.com';
+export function isContactEmail(value: string) {
+  const normalized = value.trim();
+  return normalized.length <= 160 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(normalized);
 }
-export function validDemoText(name: string, message: string) {
-  return name.trim().length >= 2 && name.trim().length <= 100 && message.trim().length >= 5 && message.trim().length <= 1200;
+export function validContactText(name: string, message: string) {
+  return !/[\r\n\u0000-\u001f]/.test(name) && name.trim().length >= 2 && name.trim().length <= 100 && message.trim().length >= 5 && message.trim().length <= 1200;
+}
+/** Fixed recipient; all subject/body data percent encoded, never user-supplied headers. */
+export function salesMailDraft(subject: string, lines: string[]) {
+  try {
+    const href = `mailto:${salesEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\r\n'))}`;
+    return href.length <= 8000 ? href : null;
+  } catch { return null; }
 }
 
 // Exact hrefs published in the company's official site, checked 2026-12-25.

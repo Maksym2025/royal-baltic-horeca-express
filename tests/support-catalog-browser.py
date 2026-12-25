@@ -29,13 +29,13 @@ with sync_playwright() as p:
       dialog.get_by_role('button',name='Prix et disponibilité',exact=True).click()
       expect(dialog.locator('role=log')).to_contain_text('prix')
       dialog.locator('role=log').get_by_role('button',name='Choisir des produits').click()
-      search='Saumon'; quantity='Quantité souhaitée'; units='Unité de quantité'; compare='Comparer / estimer'; copy='Copier le brouillon'; out='Indisponible : aucune commande possible.'; stock='Quantité supérieure au stock fictif.'; unknown='Aucun produit trouvé.'; sel='Saumon'; threshold='Objectif minimum atteint'; roe='Œufs'; minimum='Quantité inférieure'; draft='Brouillon de demande (non envoyé)'
+      search='Saumon'; quantity='Quantité souhaitée'; units='Unité de quantité'; compare='Comparer / estimer'; copy='Copier le brouillon'; out='Indisponible : aucune commande possible.'; stock='Quantité supérieure à la limite du calcul.'; unknown='Aucun produit trouvé.'; sel='Saumon'; threshold='Objectif minimum atteint'; roe='Œufs'; minimum='Quantité inférieure'; draft='Brouillon de demande (non envoyé)'
     elif locale=='ru':
       dialog.get_by_role('button',name='Подобрать товары',exact=True).click()
-      search='Лосось'; quantity='Желаемое количество'; units='Единица количества'; compare='Сравнить / рассчитать'; copy='Копировать черновик'; out='Нет в наличии: заказать нельзя.'; stock='Количество превышает тестовый остаток.'; unknown='Товаров не найдено.';sel='Лосось';threshold='Целевой минимум в расчёте достигнут';roe='Икра';minimum='Количество меньше';draft='Черновик заявки (не отправлен)'
+      search='Лосось'; quantity='Желаемое количество'; units='Единица количества'; compare='Сравнить / рассчитать'; copy='Копировать черновик'; out='Нет в наличии: заказать нельзя.'; stock='Количество превышает предел расчёта.'; unknown='Товаров не найдено.';sel='Лосось';threshold='Целевой минимум в расчёте достигнут';roe='Икра';minimum='Количество меньше';draft='Черновик заявки (не отправлен)'
     else:
       dialog.get_by_role('button',name='اختيار المنتجات',exact=True).click()
-      search='salmon'; quantity='الكمية المطلوبة'; units='وحدة الكمية'; compare='مقارنة / تقدير'; copy='نسخ المسودة'; out='غير متاح: لا يمكن الطلب.'; stock='الكمية تتجاوز المخزون الافتراضي.'; unknown='لم يتم العثور على منتجات.';sel='salmon';threshold='تم بلوغ الحد الأدنى';roe='roe';minimum='الكمية أقل';draft='مسودة استفسار (لم ترسل)'
+      search='salmon'; quantity='الكمية المطلوبة'; units='وحدة الكمية'; compare='مقارنة / تقدير'; copy='نسخ المسودة'; out='غير متاح: لا يمكن الطلب.'; stock='الكمية تتجاوز حد الحساب.'; unknown='لم يتم العثور على منتجات.';sel='salmon';threshold='تم بلوغ الحد الأدنى';roe='roe';minimum='الكمية أقل';draft='مسودة استفسار (لم ترسل)'
     q=dialog.get_by_role('searchbox'); q.fill(search)
     # Match exact stable ID from product link, not title spelling across locales.
     card=dialog.locator('article').filter(has=page.locator('a[href="/products/salmon"]'))

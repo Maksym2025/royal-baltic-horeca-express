@@ -1,11 +1,10 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { Camera, Send, UsersRound, Play, MessageCircle, Clock3 } from 'lucide-react';
+import { Camera, Send, SquarePlay, MessageCircle } from 'lucide-react';
 import { useI18n } from "./i18n-provider";
 import { CookieSettingsButton } from "@/components/privacy/cookie-settings-button";
 import { legalCopy, legalRoutes } from "@/lib/i18n/legal";
-import { designCopy } from "./design-copy";
 import { storeAdminLogin } from "@/lib/store-admin-policy";
 import { footerCopy } from '@/lib/i18n/contact-footer';
 import { socialChannels } from '@/lib/contact-footer';
@@ -13,7 +12,8 @@ import { SubscribeDemoForm } from './contact-footer-forms';
 import styles from './contact-footer.module.css';
 
 const storeAdminLabel = { fr: "Accès Root Admin", en: "Root Admin access", de: "Root-Admin-Zugang", ru: "Вход Root Admin", ar: "دخول المدير الرئيسي" };
-const icons = { instagram: Camera, telegram: Send, facebook: UsersRound, youtube: Play, whatsapp: MessageCircle };
+const icons = { instagram: Camera, telegram: Send, youtube: SquarePlay, whatsapp: MessageCircle };
+const weekdays = ['mon','tue','wed','thu','fri'] as const;
 export function MarketFooter({ showcaseOnly = false, storeAdminAvailable = false }: { showcaseOnly?: boolean; storeAdminAvailable?: boolean }) {
   const { t, locale } = useI18n();
   const c = footerCopy(locale);
@@ -22,26 +22,24 @@ export function MarketFooter({ showcaseOnly = false, storeAdminAvailable = false
     <svg viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 85C240 0 400 0 720 65S1200 135 1440 45V120H0Z" fill="currentColor"/></svg>
     <div className={`rb-footer-columns ${styles.footerColumns}`}>
       <section className={styles.footerBrand} aria-label={c.follow}>
-        <Image className={styles.brandArt} src="/images/footer-vessel.jpg" alt="Royal Baltic & Co OÜ" width={300} height={300}/>
+        <Image className={styles.brandArt} src="/images/footer-vessel.jpg" alt="Royal Baltic & Co OÜ" width={190} height={190}/>
         <h3>{c.follow}</h3>
         <nav className={styles.socials} aria-label={c.socials}>
           {socialChannels.map(channel => {
-            const Icon = icons[channel.key];
+            const Icon = channel.key === 'facebook' ? null : icons[channel.key];
+            const glyph = Icon ? <Icon size={21} strokeWidth={2} aria-hidden="true" /> : <span className={styles.facebookMark} aria-hidden="true">f</span>;
             return channel.href
-              ? <a key={channel.key} href={channel.href} target="_blank" rel="noopener noreferrer"><Icon size={17} aria-hidden="true" />{channel.name}</a>
-              : <span key={channel.key} aria-label={`${channel.name} — ${c.pending}`}><Icon size={17} aria-hidden="true" /><span>{channel.name}<small>{c.pending}</small></span></span>;
+              ? <a key={channel.key} href={channel.href} title={channel.name} aria-label={channel.name} target="_blank" rel="noopener noreferrer">{glyph}</a>
+              : <span key={channel.key} aria-label={`${channel.name} — ${c.pending}`} title={`${channel.name} — ${c.pending}`}>{glyph}</span>;
           })}
         </nav>
       </section>
       <section className={styles.footerHours} aria-label={c.hours}>
-        <Clock3 size={28} className={styles.hoursIcon} aria-hidden="true" />
         <h3>{c.hours}</h3>
-        <p className={styles.hoursLine}>{c.weekdays}<strong dir="ltr">09:00–18:00</strong></p>
-        <SubscribeDemoForm />
+        <dl>{weekdays.map(day => <div key={day}><dt>{c[day]}</dt><dd dir="ltr">09:00–18:00</dd></div>)}</dl>
       </section>
       <section className={styles.footerSub} aria-label={c.information}>
-        <h2 className={styles.brandTitle}>HoReCa Express<small>Royal Baltic Trade</small></h2>
-        <p>{designCopy[locale].intro}</p>
+        <SubscribeDemoForm />
         <nav className={styles.footerNavigation} aria-label={c.information}>
           {!showcaseOnly && <Link href="/recipes">{c.recipes}</Link>}
           <Link href={showcaseOnly ? "/#catalog" : "/live"}>{t("catalog")}</Link>

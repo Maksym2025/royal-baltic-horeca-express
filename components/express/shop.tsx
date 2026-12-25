@@ -201,7 +201,7 @@ export function ExpressHeader({ offers, readOnlyDemo = false, customerAccessHref
         </label>
         <span>· € EUR</span>
       </div>
-      {customerAccessHref && <Link prefetch={false} href={customerAccessHref} className={`rb-header-account ${customerAccessStyles.headerLink}`} aria-label={c.cab} title={c.cab}><UserRound size={21} aria-hidden="true"/><span>{c.cab}</span></Link>}
+      {customerAccessHref && <Link prefetch={false} href={customerAccessHref} className={`rb-header-account ${customerAccessStyles.headerLink}`} aria-label={t("signIn")} title={t("signIn")}><UserRound size={21} aria-hidden="true"/><span>{t("signIn")}</span></Link>}
       {readOnlyDemo && <a className="hx-admin" href="/admin/store/login"><ShieldCheck size={19} /><span>Admin</span></a>}
       {!readOnlyDemo && <>
       {!customerAccessHref && <Link href="/account" className="rb-header-account" aria-label={c.cab}>

@@ -13,7 +13,7 @@
   backdrop-filter:blur(16px);
 }
 .intro { text-align:center; }
-.brand { display:block; width:122px; height:auto; border-radius:12px; margin:0 auto 11px; }
+.brand { display:block; width:96px; height:96px; border-radius:50%; object-fit:contain; object-position:center; padding:9px; background:#fff; margin:0 auto 11px; }
 .kicker { font:600 11px/1.35 "Instrument Sans",Arial,sans-serif; text-transform:uppercase; letter-spacing:.12em; color:#c0d8ec; margin:0 0 6px; }
 .intro h1 { font-family:inherit; font-size:clamp(24px,3vw,30px); line-height:1.13; font-weight:740; letter-spacing:-.02em; margin:0 0 14px; color:#fff; }
 .modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; border-bottom:1px solid #b1c8da42; margin-bottom:14px; }
