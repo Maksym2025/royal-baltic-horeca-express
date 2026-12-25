@@ -29,6 +29,8 @@ with sync_playwright() as p:
     context.route('**/*',intercept)
     context.add_init_script("""window.__mailDrafts=[];document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.href.startsWith('mailto:')){e.preventDefault();window.__mailDrafts.push(a.href);}},true);""")
     context.add_cookies([{'name':'rb_locale','value':loc,'url':base}]);page=context.new_page();page.set_default_timeout(10000);page.on('pageerror',lambda e: errors.append(str(e)));page.goto(base+'/',wait_until='domcontentloaded');c=labels[loc]
+    if page.locator("[data-welcome-registration]").count():
+        page.locator("[data-welcome-registration][open]").wait_for(state="visible");page.keyboard.press("Escape")
     assert not banned.search(page.locator('body').inner_text()),loc
     contact=page.locator('#contact');expect(contact.get_by_role('heading',name=c['contact'])).to_be_visible();photo=contact.locator('img');photo.scroll_into_view_if_needed();page.wait_for_function("img => img.complete && img.naturalWidth===1942",arg=photo.element_handle());form=contact.locator('form');name=form.get_by_label(c['name']);email=form.get_by_label(c['mail']);message=form.get_by_label(c['message']);button=form.get_by_role('button',name=c['submit']);expect(button).to_be_enabled();contact.screenshot(path=str(out/f'{loc}-{width}-contact.png'))
     name.fill('Example Name');message.fill('Please provide information &bcc=invalid@example.org');email.fill('bad');button.click();assert page.evaluate('window.__mailDrafts.length')==0

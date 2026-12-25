@@ -35,6 +35,8 @@ with sync_playwright() as p:
         page=ctx.new_page();page.set_default_timeout(12000)
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto(base+"/",wait_until="networkidle")
+        if page.locator("[data-welcome-registration]").count():
+            page.locator("[data-welcome-registration][open]").wait_for(state="visible");page.keyboard.press("Escape")
         link=page.locator('header a[href="/account/access"]')
         expect(link).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), "Homepage overflows"

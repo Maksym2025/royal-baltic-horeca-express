@@ -9,15 +9,15 @@ import { customerAccessPath, customerCredentialResult } from "@/lib/customer-acc
 import { customerAccessCopy } from "./customer-access-copy";
 import styles from "./customer-access.module.css";
 
-type Props = { preview: boolean; emailEnabled: boolean; googleEnabled: boolean; oauthError?: boolean };
+type Props = { preview: boolean; emailEnabled: boolean; googleEnabled: boolean; oauthError?: boolean; modal?: boolean; initialSignup?: boolean; onDismiss?: () => void };
 type Notice = "error" | "confirm" | "googleError" | "resendNotice";
 
-export function CustomerAccess({ preview, emailEnabled, googleEnabled, oauthError }: Props) {
+export function CustomerAccess({ preview, emailEnabled, googleEnabled, oauthError, modal = false, initialSignup = false, onDismiss }: Props) {
   const {locale} = useI18n();
   const c = customerAccessCopy[locale];
   const id = useId();
   const guard = useRef(false);
-  const [signup, setSignup] = useState(false);
+  const [signup, setSignup] = useState(initialSignup);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState<"form" | "google" | "resend" | null>(null);
   const [notice, setNotice] = useState<Notice | null>(oauthError ? "googleError" : null);
@@ -74,14 +74,16 @@ export function CustomerAccess({ preview, emailEnabled, googleEnabled, oauthErro
     } catch { setNotice("error"); }
     finally { guard.current = false; setBusy(null); }
   }
-  return <main className={styles.page} aria-labelledby={`${id}-heading`}>
-    <Image className={styles.background} src="/images/captain-clean.jpg" alt="" fill sizes="100vw" priority />
-    <div className={styles.shade} aria-hidden="true"/>
+  const Container = modal ? "div" : "main";
+  const Heading = modal ? "h2" : "h1";
+  return <Container className={modal ? styles.modalContent : styles.page} aria-labelledby={`${id}-heading`}>
+    {!modal && <><Image className={styles.background} src="/images/captain-clean.jpg" alt="" fill sizes="100vw" priority />
+    <div className={styles.shade} aria-hidden="true"/></>}
     <section className={styles.card}>
       <header className={styles.intro}>
         <Image className={styles.brand} src="/images/customer-whale.webp" alt="Royal Baltic" width={96} height={96} priority />
         <p className={styles.kicker}>{c.subtitle}</p>
-        <h1 id={`${id}-heading`}>{signup ? c.signUp : c.signIn}</h1>
+        <Heading id={`${id}-heading`}>{signup ? c.signUp : c.signIn}</Heading>
       </header>
       <div role="group" aria-label={c.switchModes} className={styles.modes}>
         <button type="button" disabled={!!busy} aria-pressed={!signup} onClick={() => changeMode(false)}>{c.signIn}</button>
@@ -133,10 +135,10 @@ export function CustomerAccess({ preview, emailEnabled, googleEnabled, oauthErro
       </p>
       {signup && <p className={styles.review}><ShieldCheck size={17} aria-hidden="true" />{c.review}</p>}
       <footer className={styles.links}>
-        <Link prefetch={false} href="/#catalog">{c.back}</Link>
-        <Link prefetch={false} href="/privacy">{c.privacy}</Link>
+        <Link prefetch={false} href="/#catalog" onClick={onDismiss}>{c.back}</Link>
+        <Link prefetch={false} href="/privacy" onClick={onDismiss}>{c.privacy}</Link>
         <a href="mailto:sale@royal-baltic.com">{c.help}</a>
       </footer>
     </section>
-  </main>;
+  </Container>;
 }

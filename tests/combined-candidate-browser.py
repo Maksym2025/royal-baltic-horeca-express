@@ -16,7 +16,10 @@ with sync_playwright() as p:
         blocked.append(route.request.method+' '+route.request.url);route.abort();return
       route.continue_()
     ctx.route('**/*',intercept);ctx.add_cookies([{'name':'rb_locale','value':'ru','url':base}]);page=ctx.new_page();page.set_default_timeout(10000);page.on('pageerror',lambda e: errors.append(str(e)))
-    page.goto(base+'/',wait_until='domcontentloaded');expect(page.locator('#contact')).to_be_visible();expect(page.locator('footer form')).to_be_visible()
+    page.goto(base+'/',wait_until='domcontentloaded')
+    if page.locator("[data-welcome-registration]").count():
+        expect(page.locator("[data-welcome-registration]")).to_be_visible();page.keyboard.press("Escape")
+    expect(page.locator('#contact')).to_be_visible();expect(page.locator('footer form')).to_be_visible()
     access=page.locator('header a[href="/account/access"]')
     if enabled: expect(access).to_be_visible()
     else: expect(access).to_have_count(0)

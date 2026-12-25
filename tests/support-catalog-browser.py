@@ -22,6 +22,8 @@ with sync_playwright() as p:
     context.add_cookies([{'name':'rb_locale','value':locale,'url':base}])
     page=context.new_page(); page.set_default_timeout(10000); page.on('pageerror',lambda error: errors.append(str(error)))
     page.goto(base+'/',wait_until='networkidle')
+    if page.locator("[data-welcome-registration]").count():
+        page.locator("[data-welcome-registration][open]").wait_for(state="visible");page.keyboard.press("Escape")
     launcher=page.locator('[data-store-chat] > button'); expect(launcher).to_be_visible(); launcher.click()
     dialog=page.locator('[data-store-chat] dialog'); expect(dialog).to_be_visible()
     if locale=='fr':
