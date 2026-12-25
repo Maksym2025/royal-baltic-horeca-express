@@ -40,7 +40,9 @@ export function customerAccessPolicy(env: Env = process.env) {
   if ((env === process.env && process.env.HORECA_CUSTOMER_ACCESS_PREVIEW === "1") || env.HORECA_CUSTOMER_ACCESS_PREVIEW === "1") {
     return { ...closed, mode: "preview" as const };
   }
-  if (customerPreviewBoundary(env) || env.HORECA_CUSTOMER_ACCESS_ENABLED !== "1") return closed;
+  // This hosted branch is a presentation-only release, not an auth delivery.
+  // Explicit configuration objects are used for offline contract tests only.
+  if (env === process.env || customerPreviewBoundary(env) || env.HORECA_CUSTOMER_ACCESS_ENABLED !== "1") return closed;
   const origin = customerAuthOrigin(env);
   if (!origin || !/^postgres(?:ql)?:\/\//.test(env.DATABASE_URL ?? "")
     || (env.BETTER_AUTH_SECRET?.length ?? 0) < 32) return closed;

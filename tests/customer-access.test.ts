@@ -117,6 +117,7 @@ test("verification message checks its signed-link origin, destination path and c
   assert.throws(()=>verificationMessage(origin,settings.from,"someone,other@example.test",url));
   for (const bad of [url.replace(origin,"https://evil.test"),url.replace("%2Faccount%2Faccess","https%3A%2F%2Fevil.test"),url.replace("verify-email","other"), url+"&token=extra"]) assert.throws(()=>verificationMessage(origin,settings.from,"buyer@example.test",bad));
   await assert.rejects(sendCustomerVerification(origin,settings,"buyer@example.test",url,async()=>{throw new Error("sensitive provider details")}),{message:"VERIFICATION_DELIVERY_UNAVAILABLE"});
+  await assert.rejects(sendCustomerVerification(origin,settings,"buyer@example.test",url),{message:"VERIFICATION_DELIVERY_UNAVAILABLE"});
 });
 
 test("connected config uses secure cookies on HTTPS, single trusted origin, actual verification controls",()=>{

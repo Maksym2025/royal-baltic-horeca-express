@@ -1,4 +1,3 @@
-import nodemailer from "nodemailer";
 import { allowedCustomerCallback, isCustomerEmail } from "@/lib/customer-access-policy";
 
 type MailSettings = { host: string; from: string; user: string; password: string };
@@ -25,16 +24,11 @@ export function verificationMessage(origin: string, from: string, recipient: str
 export async function sendCustomerVerification(origin: string, settings: MailSettings, recipient: string, url: string, deliver?: MailDelivery) {
   const message = verificationMessage(origin, settings.from, recipient, url);
   try {
-    if (deliver) { await deliver(message); return; }
-    const smtp = nodemailer.createTransport({
-      host: settings.host, port: 465, secure: true,
-      auth: { user: settings.user, pass: settings.password },
-      tls: { rejectUnauthorized: true, minVersion: "TLSv1.2" },
-      connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 12000,
-      disableFileAccess: true, disableUrlAccess: true,
-      logger: false, debug: false,
-    });
-    try { await smtp.sendMail(message); } finally { smtp.close(); }
+    // This hosted visual release has no SMTP transport. The full candidate
+    // remains in its source branch; only explicitly injected offline tests
+    // have a delivery function here.
+    if (!deliver) throw new Error("VERIFICATION_DELIVERY_UNAVAILABLE");
+    await deliver(message);
   } catch {
     // Don't pass transport error details, identity, token or credentials to the caller/logger.
     throw new Error("VERIFICATION_DELIVERY_UNAVAILABLE");
