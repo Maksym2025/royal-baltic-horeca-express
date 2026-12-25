@@ -27,6 +27,7 @@ import {
 } from "@/lib/live-api";
 import { readShopCart } from "@/lib/shop-cart";
 import { AuthFlow } from "./auth-flow";
+import { CustomerAccess } from "./customer-access";
 import { AccountPanel } from "./account-panel";
 import { CartReminder } from "./cart-reminder";
 import { OrderHistory } from "./order-history";
@@ -37,10 +38,12 @@ export function LiveCommerce({
   initialView = "catalog",
   googleEnabled = false,
   authCallback = "/account",
+  customerAccess,
 }: {
   initialView?: View;
   googleEnabled?: boolean;
   authCallback?: "/account" | "/account?view=orders" | "/checkout";
+  customerAccess?: {emailEnabled:boolean; googleEnabled:boolean};
 }) {
   const { data: session, isPending } = useSession();
   const { t } = useI18n();
@@ -50,6 +53,7 @@ export function LiveCommerce({
         {t("loading")}
       </main>
     );
+  if (!session?.user && customerAccess) return <CustomerAccess preview={false} {...customerAccess}/>;
   if (!session?.user)
     return <AuthFlow googleEnabled={googleEnabled} callbackURL={authCallback} onReady={() => window.location.reload()} />;
   return (

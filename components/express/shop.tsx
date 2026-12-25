@@ -48,6 +48,7 @@ import { labels } from "./copy";
 import { heroCopy } from "../hero-copy";
 import { CartReminder } from "../cart-reminder";
 import { ExpressRecentlyViewed } from "../recently-viewed";
+import customerAccessStyles from "../customer-access.module.css";
 import "../home-showcase.css";
 import "./shop.css";
 import "./market.css";
@@ -109,7 +110,7 @@ function useWords() {
     groups: [c.all, c.fish, c.shell, c.eggs, c.deli],
   };
 }
-export function ExpressHeader({ offers, readOnlyDemo = false }: { offers: Offer[]; readOnlyDemo?: boolean }) {
+export function ExpressHeader({ offers, readOnlyDemo = false, customerAccessHref }: { offers: Offer[]; readOnlyDemo?: boolean; customerAccessHref?: string }) {
   const { locale, setLocale, c, t, money, groups } = useWords();
   const storedItems = useRecords<Line>(cartKey);
   const items = readOnlyDemo ? [] : storedItems;
@@ -200,12 +201,13 @@ export function ExpressHeader({ offers, readOnlyDemo = false }: { offers: Offer[
         </label>
         <span>· € EUR</span>
       </div>
+      {customerAccessHref && <Link prefetch={false} href={customerAccessHref} className={`rb-header-account ${customerAccessStyles.headerLink}`} aria-label={c.cab} title={c.cab}><UserRound size={21} aria-hidden="true"/><span>{c.cab}</span></Link>}
       {readOnlyDemo && <a className="hx-admin" href="/admin/store/login"><ShieldCheck size={19} /><span>Admin</span></a>}
       {!readOnlyDemo && <>
-      <Link href="/account" className="rb-header-account" aria-label={c.cab}>
+      {!customerAccessHref && <Link href="/account" className="rb-header-account" aria-label={c.cab}>
         <UserRound size={21} />
         <span>{c.cab}</span>
-      </Link>
+      </Link>}
       <Link
         href="/admin/store/preview"
         prefetch={false}
