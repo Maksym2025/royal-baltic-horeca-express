@@ -1,1 +1,1 @@
-{"git":{"deploymentEnabled":{"feature/commerce-control-center":false,"feature/supabase-public-catalog-preview":false,"review/horeca-public-faq-markdown":false,"deploy/netlify-horeca-readonly":false,"feat/horeca-catalog-assistant-20261225":false}}}
+{"git":{"deploymentEnabled":{"feature/commerce-control-center":false,"feature/supabase-public-catalog-preview":false,"review/horeca-public-faq-markdown":false,"deploy/netlify-horeca-readonly":false,"feat/horeca-catalog-assistant-20261225":false,"feat/horeca-contact-footer-20261225":false}}}
