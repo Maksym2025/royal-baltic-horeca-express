@@ -12,17 +12,17 @@ const company = {
   address: "V. Reimani tn 7a-8, 10124 Tallinn",
   email: "info@royal-baltic.eu",
   tel: "+372 55570029",
-  host: "Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723",
+  host: "Netlify, Inc.",
 } as const;
 
 export function LegalDocument({ kind }: { kind: LegalDocumentKind }) {
   const { locale } = useI18n();
-  const lang = locale === "ar" ? "en" : locale;
+  const lang = locale;
   const copy = legalCopy[lang];
   const page = copy.pages[kind];
 
   return (
-    <main className={`rb-main ${styles.main}`} lang={lang} dir="ltr">
+    <main className={`rb-main ${styles.main}`} lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className={styles.header}>
         <p className="rb-eyebrow">HoReCa Express · Royal Baltic Trade</p>
         <h1>{page.title}</h1>
@@ -50,7 +50,7 @@ export function LegalDocument({ kind }: { kind: LegalDocumentKind }) {
             {kind === "legal" && index === 1 && (
               <address>
                 {company.host}, {copy.usa}<br />
-                <a href="https://vercel.com/help">vercel.com/help</a>
+                <a href="https://netlify.com/support/">netlify.com/support/</a>
               </address>
             )}
             {kind === "privacy" && index === 0 && (

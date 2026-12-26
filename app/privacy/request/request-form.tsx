@@ -7,6 +7,7 @@ import { useI18n } from "@/components/i18n-provider";
 const types = ["access", "rectification", "erasure", "restriction", "portability", "objection", "withdraw_consent", "other"] as const;
 const emailAddress = "info@royal-baltic.eu";
 const copy = {
+  ar: {title:"ممارسة حقوقي المتعلقة بالبيانات",intro:"يمكنك التواصل مع مسؤول حماية البيانات بشأن معلوماتك الشخصية.",type:"نوع الطلب",email:"البريد الإلكتروني",name:"الاسم",company:"الشركة",details:"التفاصيل",warning:"لا ترسل وثائق هوية أو كلمات مرور.",submit:"إرسال",sending:"جارٍ الإرسال",saved:"رقم الطلب",unavailable:"لتقديم طلبك راسلنا على",error:"تعذّر تأكيد الاستلام. راسلنا على",limited:"حاول لاحقاً أو راسلنا على",alternate:"البريد الإلكتروني",policy:"سياسة الخصوصية",rights:["الاطلاع","التصحيح","الحذف","التقييد","نقل البيانات","الاعتراض","سحب الموافقة","طلب آخر"]},
   fr: {
     title: "Exercer vos droits sur vos données",
     intro: "Envoyez une demande concernant les données personnelles traitées par Royal Baltic.",
@@ -71,7 +72,7 @@ type State = { status: "idle" | "sending" | "limited" | "error" | "unavailable" 
 
 export function PrivacyRequestForm({ enabled }: { enabled: boolean }) {
   const { locale } = useI18n();
-  const language = locale === "ar" ? "en" : locale;
+  const language = locale;
   const t = copy[language];
   const [state, setState] = useState<State>({ status: "idle" });
   const pending = useRef(false);
@@ -110,7 +111,7 @@ export function PrivacyRequestForm({ enabled }: { enabled: boolean }) {
   }
 
   return (
-    <main lang={language} dir="ltr">
+    <main lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
       <div className="mx-auto w-full max-w-3xl">
         <header className="mb-6 border-b border-slate-300 pb-5">
           <h1 className="font-serif text-3xl leading-tight font-bold text-slate-950 sm:text-4xl">{t.title}</h1>

@@ -4,10 +4,10 @@ import { projectAssistantCards } from '../lib/support/catalog-projection';
 import { merchandisingOffers } from '../lib/netlify-merchandising';
 import { initial } from '../lib/server/rehearsal-catalog';
 
-test('public fallback catalog has no inherited synthetic pack, MOQ, stock, price or SKU', () => {
+test('public fallback catalog has no inherited synthetic pack, MOQ, stock or price; the public SKU is searchable', () => {
   const cards=projectAssistantCards(merchandisingOffers(),null,false);
   assert.ok(cards.length>0);
-  for(const c of cards){assert.equal(c.stock,null);assert.equal(c.availability,'unknown');assert.equal(c.priceKg,null);assert.equal(c.grams,null);assert.equal(c.minimum,null);assert.equal(c.sku,null);}
+  for(const c of cards){assert.equal(c.stock,null);assert.equal(c.availability,'unknown');assert.equal(c.priceKg,null);assert.equal(c.grams,null);assert.equal(c.minimum,null);assert.equal(c.sku,merchandisingOffers().find(p=>p.id===c.id)?.sku ?? null);}
 });
 const row={product_id:'salmon',price_kg_cents:1490,available:true};
 test('public row exposes only existing boolean and price; package still unconfirmed',()=>{

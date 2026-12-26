@@ -28,7 +28,7 @@ export function projectAssistantCards(offers: Offer[], rawRows: unknown, rehears
     return {
       id: offer.id,
       names: names(offer),
-      sku: rehearsal ? offer.sku ?? null : editor?.sku ?? null,
+      sku: offer.sku ?? null,
       group: offer.group,
       grams: validGrams(rehearsal ? offer.kg : editor?.kg),
       minimum: rehearsal ? offer.minimum ?? 1 : editor ? editor.minimum ?? 1 : null,
