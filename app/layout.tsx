@@ -50,8 +50,10 @@ export default async function Layout({
 }) {
   const locale = await storefrontLocale();
   const showcaseOnly = rehearsal() || isolatedShowcase(storeAdminCatalogSource(), process.env.VERCEL_ENV);
+  const publicProduction = process.env.VERCEL_ENV === "production";
+  const publicFaq = process.env.HORECA_PUBLIC_FAQ_ENABLED;
   const supportEnabled = process.env.HORECA_SUPPORT_CHAT_ENABLED !== "0"
-    && (!showcaseOnly || process.env.HORECA_PUBLIC_FAQ_ENABLED === "1");
+    && (!showcaseOnly || publicFaq === "1" || (publicProduction && publicFaq !== "0"));
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body>
@@ -60,7 +62,7 @@ export default async function Layout({
             {rehearsal() ? <ExpressHeader offers={await offers()} /> : <AppHeader showcaseOnly={showcaseOnly} />}
             {children}
             <MarketFooter showcaseOnly={showcaseOnly} storeAdminAvailable={storeAdminEnabled()} />
-            {(rehearsal() || supportEnabled) && <SupportChat readOnly={showcaseOnly} consultEnabled={!showcaseOnly && process.env.HORECA_CONSULT_ENABLED === "1"}/>}
+            {(rehearsal() || supportEnabled) && <SupportChat catalogEnabled={publicProduction && process.env.HORECA_SUPPORT_CATALOG_ENABLED !== "0"} readOnly={showcaseOnly} consultEnabled={!showcaseOnly && process.env.HORECA_CONSULT_ENABLED === "1"}/>}
           </PrivacyProvider>
         </I18nProvider>
       </body>

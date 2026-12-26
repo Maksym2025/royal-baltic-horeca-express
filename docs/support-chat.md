@@ -22,3 +22,9 @@ Commit the reviewed Markdown and the generated client module together. `npm run 
 Set `HORECA_PUBLIC_FAQ_ENABLED=1` in the preview environment to test the FAQ on the isolated showcase. This opt-in defaults off. The overall kill switch remains `HORECA_SUPPORT_CHAT_ENABLED=0`. The chat is shown only on allowed public pages. In the showcase it has no manager button, never calls a backend, and sends visitors only to the catalog anchor or published commercial email. The answers explicitly say when ordering, registration, or payment is not open and do not claim delivery coverage, live stock, payment confirmation, or access to a customer's orders.
 
 The existing manager handoff is a separate, optional non-showcase function behind `HORECA_CONSULT_ENABLED=1` and its own server authorization. It is not a FAQ knowledge source. Showcase isolation and its blocked POST routes are unchanged, even if the manager flag is set.
+
+## Production catalog assistant
+
+The public Vercel storefront opens the catalog tab on demand and reads the same GET /api/catalog as the shop. Only published names and categories are used. The production projection does not supply approved carton weights, minimums, prices or physical stock. The assistant directs visitors to sales when these facts are missing. An empty published catalog and a catalog service error have distinct messages in all five locales.
+
+The independently deployed Netlify storefront uses its own public merchandising adapter. The shared comparison, quantity and €200 net-goods rules and local draft originate in candidate e4d2dde9. No payment, stock reservation, customer data submission or message delivery is part of this release. On Vercel, HORECA_SUPPORT_CHAT_ENABLED=0 disables the widget, HORECA_PUBLIC_FAQ_ENABLED=0 disables it on the public showcase, and HORECA_SUPPORT_CATALOG_ENABLED=0 disables only catalog mode.
