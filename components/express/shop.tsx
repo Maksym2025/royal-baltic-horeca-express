@@ -750,6 +750,9 @@ export function ExpressShop({
   );
   const product = id && matching(id);
   const home = view === "home";
+  const singleCaseOffers = home && locale === "fr" && !readOnlyDemo
+    ? offers.filter((offer) => (offer.minimum || 1) === 1 && limit(offer) >= 1)
+    : [];
   return (
     <main className="hx-root">
       {readOnlyDemo && <p role="status" className="hx-note" style={{ textAlign: "center", margin: 0, padding: "0.7rem 1rem" }}>{c.test}</p>}
@@ -768,6 +771,18 @@ export function ExpressShop({
         <div className="ex-wrap">
           {home ? (
             <section id="catalog">
+              {locale === "fr" && <section id="livraison-strasbourg" className="ex-panel ex-stack">
+                <h2>Livraison aux restaurants de Strasbourg depuis Kehl</h2>
+                <p>Avant de commander, indiquez votre adresse, votre code postal et le nombre de cartons souhaité. Notre équipe vous confirmera si votre adresse est desservie, le jour de passage et les frais de livraison.</p>
+                <a href="#contact">Demander un devis de livraison pour mon adresse</a>
+                {singleCaseOffers.length > 0 ? <>
+                  <h3>Produits disponibles dès un carton</h3>
+                  <p>Ouvrez une fiche pour vérifier le poids du carton et en ajouter un au panier.</p>
+                  <ul>{singleCaseOffers.map((offer) => <li key={offer.id}>
+                    <Link href={"/products/" + offer.id}>{offer.name}</Link>
+                  </li>)}</ul>
+                </> : <p>{readOnlyDemo ? "La commande en ligne est fermée sur cette vitrine." : "Aucun produit ne peut actuellement être commandé à l’unité de carton."} Consultez le catalogue ci-dessous.</p>}
+              </section>}
               <div className="hx-title">
                 <div>
                   <small>ROYAL BALTIC</small>
