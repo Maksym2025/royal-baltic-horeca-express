@@ -1,3 +1,5 @@
+import { hostedAuthResponse } from '@/lib/server/netlify-customer-auth';
+import { netlifyShowcase } from '@/lib/isolated-storefront';
 import { toNextJsHandler } from 'better-auth/next-js';
 import { getAuth } from '@/lib/auth';
 import { apiError } from '@/lib/server/db';
@@ -48,12 +50,14 @@ async function candidateGuard(request: Request) {
 }
 
 export async function GET(request: Request) {
+  if (netlifyShowcase()) return hostedAuthResponse(request);
   const guard = await candidateGuard(request);
   if (guard) return guard;
   try { return await toNextJsHandler(getAuth()).GET(request); }
   catch (error) { return apiError(error); }
 }
 export async function POST(request: Request) {
+  if (netlifyShowcase()) return hostedAuthResponse(request);
   const guard = await candidateGuard(request);
   if (guard) return guard;
   try { return await toNextJsHandler(getAuth()).POST(request); }

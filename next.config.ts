@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   ...(process.env.NETLIFY === "true" ? { experimental: { turbopackFileSystemCacheForBuild: false } } : {}),
   env: {
     ...(publishedNetlifyCatalog ? { HORECA_CUSTOMER_ACCESS_PREVIEW: "1", HORECA_SUPPORT_CATALOG_ENABLED: "1", HORECA_PUBLIC_FAQ_ENABLED: "1" } : {}),
+    HORECA_CUSTOMER_AUTH_BUILD: publishedNetlifyCatalog && process.env.URL === "https://royal-baltic-horeca-netlify-test.netlify.app" && process.env.HORECA_CUSTOMER_AUTH_NETLIFY_BUILD === "1" ? "1" : "0",
     HORECA_NETLIFY_SHOWCASE: process.env.NETLIFY === "true" || process.env.HORECA_NETLIFY_SHOWCASE === "1" ? "1" : "0",
   },
   async headers() {
