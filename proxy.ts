@@ -1,10 +1,28 @@
-import { rehearsal } from "./lib/rehearsal";
-import { customerPreviewRoute } from "./lib/customer-access-policy";
+import { rehearsal, shoppingPreview } from "./lib/rehearsal";
+import { customerPreviewRoute, hostedCustomerRoute } from "./lib/customer-access-policy";
 import { NextResponse, type NextRequest } from "next/server";
 import { storeAdminAllowed, storeAdminCatalogSource, storeAdminEnabled, storeAdminRecoveryAllowed } from "./lib/store-admin-policy";
 import { isolatedShowcase, isolatedStorefrontRoute, netlifyShowcase } from "./lib/isolated-storefront";
 
 export function proxy(request: NextRequest) {
+  if (shoppingPreview()) {
+    const path = request.nextUrl.pathname;
+    const readable = ["GET", "HEAD"].includes(request.method);
+    const allowed = ["/cart", "/checkout"].includes(path) || isolatedStorefrontRoute(path, request.method) === "allow";
+    const response = readable && allowed && !path.startsWith("/api/")
+      ? NextResponse.next() : new NextResponse(null, { status: 404 });
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+  // Exact canonical customer-only route admission; Node handlers separately verify runtime identity.
+  if (hostedCustomerRoute(request.nextUrl.pathname, request.method, request.nextUrl.origin)) {
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
+  }
   // A separate read-only candidate page, not another commerce/auth route.
   if (customerPreviewRoute(request.nextUrl.pathname, request.method)) {
     const response = NextResponse.next();

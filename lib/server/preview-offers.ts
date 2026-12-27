@@ -8,7 +8,7 @@ import { createHmac } from "node:crypto";
 import { inflateRawSync, deflateRawSync } from "node:zlib";
 import { z } from "zod";
 import { get } from "@vercel/blob";
-import { rehearsal } from "../rehearsal";
+import { rehearsal, shoppingPreview } from "../rehearsal";
 import { netlifyShowcase } from "../isolated-storefront";
 import { initial } from "./rehearsal-catalog";
 import type { Offer } from "../express-offers";
@@ -149,6 +149,7 @@ export const netlifyPublicMerchandising = cache(async () => {
 
 // Display-only metadata; all commerce and physical stock remain closed.
 export const displayOffers = cache(async (): Promise<Offer[]> => {
+  if (shoppingPreview()) return initial;
   if (!netlifyShowcase()) return offers();
   return merchandisingOffers((await netlifyPublicMerchandising()) ?? []);
 });

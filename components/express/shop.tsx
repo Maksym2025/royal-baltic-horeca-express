@@ -269,7 +269,7 @@ function Captain() {
             return (
               <div key={label}>
                 <Icon size={22} />
-                <span>{label}</span>
+                {locale === "fr" && i === 0 ? <a href="#livraison-strasbourg">Livraison à Strasbourg sur devis</a> : <span>{label}</span>}
               </div>
             );
           })}

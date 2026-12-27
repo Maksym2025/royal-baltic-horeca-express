@@ -1,4 +1,4 @@
-import {rehearsal} from "@/lib/rehearsal";
+import { rehearsal, shoppingPreview } from "@/lib/rehearsal";
 import {displayOffers, netlifyPublicMerchandising} from "@/lib/server/preview-offers";
 import {ExpressHeader} from "@/components/express/shop";
 import { cookies } from "next/headers";
@@ -66,7 +66,8 @@ export default async function Layout({
       <body>
         <I18nProvider initialLocale={locale}>
           <PrivacyProvider>
-            {(rehearsal() || netlifyShowcase()) ? <ExpressHeader offers={await displayOffers()} readOnlyDemo={netlifyShowcase()} customerAccessHref={customerAccessHref} /> : <AppHeader showcaseOnly={showcaseOnly} customerAccessHref={customerAccessHref} />}
+            {(rehearsal() || netlifyShowcase() || shoppingPreview()) ? <ExpressHeader offers={await displayOffers()} readOnlyDemo={netlifyShowcase()} customerAccessHref={customerAccessHref} /> : <AppHeader showcaseOnly={showcaseOnly} customerAccessHref={customerAccessHref} />}
+            {shoppingPreview() && <p role="status">Preview · Catalogue de démonstration. Aucune commande ne sera transmise.</p>}
             {children}
             <MarketFooter showcaseOnly={showcaseOnly} storeAdminAvailable={storeAdminEnabled()} />
             {(rehearsal() || supportEnabled) && <SupportChat catalog={assistantCatalog} readOnly={showcaseOnly} consultEnabled={!showcaseOnly && process.env.HORECA_CONSULT_ENABLED === "1"}/>}
