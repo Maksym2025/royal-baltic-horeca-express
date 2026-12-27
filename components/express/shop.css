@@ -806,3 +806,21 @@ body:has(#basket[open]) {
 @media (max-width:1180px){
   .ex-head a.ex-btn:not(.ex-logo) span{display:block;position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
 }
+
+#livraison-strasbourg {
+  scroll-margin-top: 8rem;
+}
+#livraison-strasbourg ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .25rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+#livraison-strasbourg a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
