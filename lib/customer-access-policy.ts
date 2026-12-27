@@ -34,9 +34,63 @@ export function customerMailSettings(env: Env) {
   return { host, from, user, password };
 }
 
+export const hostedCustomerOrigin = "https://royal-baltic-horeca-netlify-test.netlify.app";
+const hostedSiteName = "royal-baltic-horeca-netlify-test";
+const hostedPost = new Set(["/api/auth/sign-up/email", "/api/auth/sign-in/email", "/api/auth/sign-in/social", "/api/auth/send-verification-email", "/api/auth/sign-out"]);
+const hostedGet = new Set(["/account", customerAccessPath, "/api/auth/get-session", "/api/auth/verify-email", "/api/auth/callback/google"]);
+
+/** Only the existing canonical Netlify catalog origin and explicit build gate. No commerce routes. */
+export function hostedCustomerRoute(path: string, method: string, origin: string, enabled = process.env.HORECA_CUSTOMER_AUTH_BUILD === "1") {
+  return enabled && origin === hostedCustomerOrigin &&
+    ((method === "GET" || method === "HEAD") ? hostedGet.has(path) : method === "POST" && hostedPost.has(path));
+}
+
+export function hostedCustomerBodyAllowed(path: string, value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const body = value as Record<string,unknown>;
+  const fields: Record<string,string[]> = {
+    "/api/auth/sign-up/email": ["email","password","name","callbackURL"],
+    "/api/auth/sign-in/email": ["email","password","rememberMe","callbackURL"],
+    "/api/auth/sign-in/social": ["provider","callbackURL","errorCallbackURL","newUserCallbackURL","disableRedirect"],
+    "/api/auth/send-verification-email": ["email","callbackURL"],
+    "/api/auth/sign-out": [],
+  };
+  if (!fields[path] || Object.keys(body).some(key=>!fields[path].includes(key))) return false;
+  if (path === "/api/auth/sign-out") return true;
+  if (path === "/api/auth/sign-in/social") return body.provider === "google";
+  if (typeof body.email !== "string" || !isCustomerEmail(body.email)) return false;
+  if (path === "/api/auth/send-verification-email") return true;
+  if (typeof body.password !== "string" || body.password.length < 1 || body.password.length > 128) return false;
+  return path !== "/api/auth/sign-up/email" || (typeof body.name === "string" && body.name.length >= 2 && body.name.length <= 160);
+}
+
+export function hostedCustomerConfig(env: Env = process.env) {
+  const built = env === process.env ? process.env.HORECA_CUSTOMER_AUTH_BUILD === "1" : env.HORECA_CUSTOMER_AUTH_BUILD === "1";
+  if (!built || env.HORECA_CUSTOMER_AUTH_NETLIFY_ENABLED !== "1" || env.URL !== hostedCustomerOrigin ||
+      env.SITE_NAME !== hostedSiteName || !env.SITE_ID || env.SITE_ID !== env.HORECA_CUSTOMER_SITE_ID ||
+      env.HORECA_CUSTOMER_AUTH_ORIGIN !== hostedCustomerOrigin || env.VERCEL || env.HORECA_LOCAL_REHEARSAL === "1") return null;
+  let database: URL;
+  try { database = new URL(env.HORECA_CUSTOMER_DATABASE_URL ?? ""); } catch { return null; }
+  if (!["postgresql:", "postgres:"].includes(database.protocol) || database.username !== "horeca_customer_auth_app" ||
+      !database.password || database.hostname !== env.HORECA_CUSTOMER_DB_HOST || !database.hostname.endsWith(".neon.tech") ||
+      database.pathname !== "/" + env.HORECA_CUSTOMER_DB_NAME || database.searchParams.get("sslmode") !== "require" ||
+      (env.HORECA_CUSTOMER_AUTH_SECRET?.length ?? 0) < 43 || !isCustomerEmail(env.HORECA_STORE_ROOT_EMAIL ?? "")) return null;
+  const from = env.HORECA_CUSTOMER_FROM ?? "";
+  const mailKey = env.HORECA_CUSTOMER_RESEND_KEY ?? "";
+  const email = isCustomerEmail(from) && from.endsWith("@royal-baltic.com") && /^re_[A-Za-z0-9_-]+$/.test(mailKey);
+  const googleId = env.HORECA_CUSTOMER_GOOGLE_CLIENT_ID ?? "";
+  const googleSecret = env.HORECA_CUSTOMER_GOOGLE_CLIENT_SECRET ?? "";
+  const google = /^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(googleId) && googleSecret.length >= 12;
+  if (!email || !google) return null;
+  return { origin: hostedCustomerOrigin, databaseUrl: database.toString(), dbName: env.HORECA_CUSTOMER_DB_NAME!,
+    secret: env.HORECA_CUSTOMER_AUTH_SECRET!, rootEmail: env.HORECA_STORE_ROOT_EMAIL!, from, mailKey, googleId, googleSecret };
+}
+
 export type CustomerAccessMode = "closed" | "preview" | "connected";
 export function customerAccessPolicy(env: Env = process.env) {
   const closed = { mode: "closed" as CustomerAccessMode, email: false, google: false, origin: null };
+  const hosted = hostedCustomerConfig(env);
+  if (hosted) return {mode: "connected" as const, email:true, google:true, origin:hosted.origin};
   if ((env === process.env && process.env.HORECA_CUSTOMER_ACCESS_PREVIEW === "1") || env.HORECA_CUSTOMER_ACCESS_PREVIEW === "1") {
     return { ...closed, mode: "preview" as const };
   }

@@ -13,7 +13,7 @@ const closeLabels = {
 } as const;
 
 /** Only the first homepage visit in a tab; closing never restricts the catalog. */
-export function WelcomeRegistration() {
+export function WelcomeRegistration({preview=true,emailEnabled=false,googleEnabled=false}: {preview?: boolean;emailEnabled?: boolean;googleEnabled?: boolean}) {
   const { locale } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -33,6 +33,6 @@ export function WelcomeRegistration() {
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close();
     }}>
     <button type="button" className={styles.welcomeClose} aria-label={closeLabels[locale]} onClick={close}><X size={21} aria-hidden="true" /></button>
-    <CustomerAccess modal initialSignup preview emailEnabled={false} googleEnabled={false} onDismiss={close} />
+    <CustomerAccess modal initialSignup preview={preview} emailEnabled={emailEnabled} googleEnabled={googleEnabled} onDismiss={close} />
   </dialog>;
 }
